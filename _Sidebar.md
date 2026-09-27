@@ -1,6 +1,6 @@
 ## 📋 Tabla de Contenidos
 
-- [¿Qué es Repar-Tir?](¿Qué-es-Repar‐Tir-?)
+- [¿Qué es Repar-Tir?](¿Qué-es-Repar‐Tir?)
 - [Inicio Rápido](home)
 - [Tecnologías](tecnologías)
 - [Características Principales](características-principales)
