@@ -1,5 +1,3 @@
-## ¿Qué es Repar-Tir?
-
 **Repar-Tir** es un servicio backend desarrollado con **Node.js**, **TypeScript** y **Express** que proporciona:
 
 ✅ Autenticación y registro de usuarios  
