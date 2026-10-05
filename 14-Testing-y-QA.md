@@ -28,3 +28,10 @@ npm test
 # Ejecutar con reporte de cobertura
 npm run test:coverage
 ```
+## 4. Pruebas de test
+
+- **Todas las pruebas:**
+<img width="687" height="793" alt="Captura de pantalla 2026-10-05 161205" src="https://github.com/user-attachments/assets/a7fb9eda-2827-4058-95f8-6dc8beeaf7fe" />
+
+- **Cobertura de las pruebas:**
+<img width="823" height="356" alt="Captura de pantalla 2026-10-05 161327" src="https://github.com/user-attachments/assets/aba91391-a273-467b-aa1b-7e947331644b" />
