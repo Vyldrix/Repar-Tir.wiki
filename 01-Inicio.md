@@ -1,4 +1,4 @@
-# 01. Inicio / Introducción
+# 01. Inicio
 
 ## Metadatos de la Documentación
 - **Qué información contiene:** Presentación general de Repar-Tir, propósito del software, estado de avance global y mapa de navegación de la Wiki.
