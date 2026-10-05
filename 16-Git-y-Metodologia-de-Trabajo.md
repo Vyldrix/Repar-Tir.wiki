@@ -42,4 +42,4 @@ El proyecto utiliza GitFlow adaptado por Historias de Usuario (HU):
 
 ## 3. Equipo de Desarrollo
 - **Lautaro Loyola** ([@Vyldrix](https://github.com/Vyldrix))
-- **Mayra Moyano**
+- **Mayra Moyano** ([@MayraMoy](https://github.com/MayraMoy))
