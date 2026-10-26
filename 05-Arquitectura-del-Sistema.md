@@ -1,10 +1,10 @@
 # 05. Arquitectura del Sistema
 
 ## Metadatos de la Documentación
-- **Qué información contiene:** Diagrama arquitectónico actualizado con todos los middlewares perimetrales, capas del backend y flujo de datos.
-- **Qué información ya tenemos:** Código completo en `src/`.
-- **Qué información falta:** Topología de red en nube con balanceadores de carga [POR DEFINIR].
-- **Qué documentar más adelante:** Contenerización con Docker y Docker Compose.
+- **Qué información contiene:** Diagrama arquitectónico en capas actualizado con capa de servicios, worker threads, Server-Sent Events (SSE), interfaz web y flujo de datos.
+- **Qué información ya tenemos:** Código desacoplado en `src/services/`, `src/controllers/`, `src/models/` y `frontend/`.
+- **Qué información falta:** Arquitectura de microservicios o réplicas distribuidas [Fase futura].
+- **Qué documentar más adelante:** Despliegue con balanceador de carga Nginx o Envoy.
 
 ---
 
@@ -12,7 +12,14 @@
 
 ```mermaid
 flowchart TD
-    Client["Cliente HTTP (Frontend / Bruno / Supertest)"] --> App["src/app.ts (Express 5)"]
+    Client["Cliente (Navegador /app / Bruno / Vitest)"] --> App["src/app.ts (Express 5)"]
+
+    subgraph StaticFrontend ["Capa Web Estática (/app)"]
+        HTML["frontend/index.html"]
+        CSS["frontend/styles.css"]
+        JS["frontend/app.js (Cliente SSE & Fetch)"]
+    end
+    App -.-> StaticFrontend
 
     subgraph Perimetral ["Capa Perimetral & Seguridad"]
         CORS["cors.middleware.ts (Whitelist)"]
@@ -26,8 +33,8 @@ flowchart TD
     subgraph Routing ["Capa de Rutas"]
         HealthRoute["/api/health"]
         AuthRoute["/api/auth (Login con Rate Limiter dedicado)"]
-        RefreshRoute["/refresh y /api/refresh"]
-        ListRoute["/api/lists (Protegido con requireAuth)"]
+        RefreshRoute["/refresh, /logout, /revoke"]
+        ListRoute["/api/lists (CRUD, Ítems, Papelera, SSE)"]
     end
 
     GlobalRate --> Routing
@@ -48,15 +55,25 @@ flowchart TD
     RefreshRoute --> AuthController
     RequireRole --> ListController
 
+    subgraph Services ["Capa de Lógica de Negocio (Servicios)"]
+        ListService["ListService (Idempotencia, Cálculos, Papelera, Máquina de Estados)"]
+        SseService["SseService (Worker Thread & Event Stream)"]
+    end
+
+    ListController --> ListService
+    ListController --> SseService
+
     subgraph Models ["Capa de Modelos y Dominio"]
         UserModel["UserModel (Bcrypt, Salt Rounds 10)"]
-        ListModel["ListModel (Paginación e Índices)"]
+        ListModel["ListModel (Listas, Soft Delete y Búsqueda)"]
+        ListItemModel["ListItemModel (Ítems, Cantidades y Precios)"]
         TokenStore["RefreshTokenStore (Tokens Activos/Revocados)"]
     end
 
     AuthController --> UserModel
     AuthController --> TokenStore
-    ListController --> ListModel
+    ListService --> ListModel
+    ListService --> ListItemModel
 
     subgraph Database ["Persistencia Relacional"]
         PrismaClient["Prisma Client Singleton"]
@@ -65,11 +82,19 @@ flowchart TD
 
     UserModel --> PrismaClient
     ListModel --> PrismaClient
+    ListItemModel --> PrismaClient
     PrismaClient --> SQLite
 ```
 
 ## 2. Responsabilidades por Capa
-- **Seguridad Perimetral:** Valida orígenes cruzados (CORS), limpia y desinfecta payloads contra inyecciones y aplica limitación de tasa antes de que la petición toque los controladores.
-- **Rutas y Middlewares de Autenticación:** Verifican credenciales JWT válidas y roles requeridos para la ejecución.
-- **Controladores:** Procesan la solicitud HTTP, transforman DTOs y gestionan códigos de estado acordes a la especificación REST.
-- **Modelos y Persistencia:** Ejecutan las operaciones en base de datos mediante el cliente tipado de Prisma.
+- **Interfaz Web Frontend (`frontend/`):** Provee la interfaz gráfica servida en `/app` para registrarse, iniciar sesión, crear listas con participantes, agregar ítems con cálculo en vivo, gestionar la máquina de estados y operar la papelera de reciclaje con restauración.
+- **Seguridad Perimetral:** Valida orígenes cruzados (CORS), sanea y neutraliza vectores de inyección (SQL, NoSQL, XSS, prototype pollution) y aplica rate limiting multicapa antes de que el tráfico alcance la lógica interna.
+- **Rutas y Autorización:** Mapea verbos HTTP y valida credenciales JWT mediante `requireAuth` y roles con `requireRole`.
+- **Controladores (`ListController`, `AuthController`):** Desacoplados de la persistencia directa; reciben peticiones HTTP, extraen parámetros y delegan la ejecución en la capa de servicios.
+- **Capa de Servicios (`ListService`, `SseService`):** Contiene la lógica nuclear:
+  - Deduplicación e idempotencia mediante `Idempotency-Key`.
+  - Cálculos matemáticos de subtotales, totales y costo por participante.
+  - Gestión de papelera de reciclaje (soft delete), validación de retención de 30 días, restauración y purga física.
+  - Máquina de estados finita (`BORRADOR ➔ CONFIRMADA ➔ ELIMINADA`).
+  - Ejecución de tareas pesadas en segundo plano con Worker Threads y canal Server-Sent Events.
+- **Modelos y Persistencia:** Modelos DAO (`ListModel`, `ListItemModel`, `UserModel`) que encapsulan consultas sobre Prisma ORM hacia SQLite con borrado en cascada e índices secundarios.

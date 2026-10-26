@@ -6,77 +6,62 @@
 ![Bcrypt](https://img.shields.io/badge/Bcrypt-6.0.0-4A154B?style=flat-square&logo=letsencrypt&logoColor=white)
 ![Prisma](https://img.shields.io/badge/Prisma-6.19.3-2D3748?style=flat-square&logo=prisma&logoColor=white)
 ![SQLite](https://img.shields.io/badge/SQLite-003B57?style=flat-square&logo=sqlite&logoColor=white)
-![Vitest](https://img.shields.io/badge/Vitest-5.0.1-6E9F18?style=flat-square&logo=vitest&logoColor=white)
+![Vitest](https://img.shields.io/badge/Vitest-5.0.2-6E9F18?style=flat-square&logo=vitest&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-Ready-2496ED?style=flat-square&logo=docker&logoColor=white)
 ![Bruno](https://img.shields.io/badge/Bruno-Collection-FF6C37?style=flat-square)
 
-Bienvenido al centro de documentación técnica y funcional de **Repar-Tir**. Este espacio centraliza la arquitectura, modelos de datos, seguridad, catálogo de endpoints y guías operativas del proyecto.
+Bienvenido al centro de documentación técnica y funcional de **Repar-Tir**. Este espacio centraliza la arquitectura, modelos de datos, seguridad, catálogo de endpoints, interfaz frontend y guías operativas del proyecto.
 
 ---
 
-## 📌 Estado del Proyecto: 🟢 100% Backend Implementado
+## 📌 Estado del Proyecto: 🟢 100% Implementado y Probado (HU01 a HU38)
 
-El sistema cuenta con las **20 Historias de Usuario (HU01 a HU20)** completamente desarrolladas, probadas e integradas en la rama principal. Incorpora seguridad perimetral, rotación de sesiones JWT con Refresh Tokens, control de acceso basado en roles (RBAC), mitigación de ataques OWASP y una suite de pruebas automatizadas y en Bruno.
+El sistema cuenta con las **38 Historias de Usuario (HU01 a HU38)** completamente desarrolladas, probadas e integradas. Incorpora:
+- **Gestión de Gastos y Reparto:** Modelado de ítems con precios y cantidades, conteo de personas y cálculo automático del gasto consolidado y costo por persona.
+- **Papelera de Reciclaje (Soft Delete):** Mover a papelera, retención con cuenta regresiva de 30 días, recuperación/restauración de listas y purga automática periódica.
+- **Seguridad Perimetral y Anti-IDOR:** Control de acceso JWT con Refresh Tokens, Bcrypt, sanitización contra inyecciones y rate limiting multicapa.
+- **Máquina de Estados e Idempotencia:** Flujo estricto `BORRADOR ➔ CONFIRMADA ➔ ELIMINADA` y deduplicación con `Idempotency-Key`.
+- **Procesamiento Asíncrono y SSE:** Worker Threads en segundo plano y canal de eventos Server-Sent Events.
+- **Interfaz Web Frontend en `/app`:** Panel visual interactivo con cálculo en vivo y pestaña de papelera.
+- **Contenerización Docker y Colección Bruno:** Dockerfile multi-stage, Docker Compose y suite de 78 pruebas de integración.
 
 ---
 
 ## 🗺️ Mapa de Navegación Temático
 
-Para facilitar la lectura y evitar la dispersión de información, la documentación está organizada en **5 áreas clave**:
+La documentación está organizada en **5 áreas clave**:
 
 ### 📁 1. Fundamentos y Reglas del Sistema
 Bases conceptuales, objetivos y normativas del dominio.
-- 📄 [01. Inicio / Introducción](01-Inicio-Introduccion): Propósito del proyecto, alcance y visión general.
-- 📄 [02. Descripción General y Alcance](02-Descripcion-General-y-Alcance): Problema que resuelve, límites funcionales y actores.
-- 📄 [03. Requerimientos del Sistema (RF y RNF)](03-Requerimientos-del-Sistema): Matriz de requerimientos funcionales y no funcionales.
-- 📄 [04. Reglas de Negocio](04-Reglas-de-Negocio): Políticas de unicidad, contraseñas, aislamiento anti-IDOR y validaciones.
+- 📄 [01. Inicio / Introducción](01-Inicio.md): Propósito del proyecto, alcance y visión general.
+- 📄 [02. Descripción General y Alcance](02-Descripcion-General-y-Alcance.md): Problema que resuelve, límites funcionales y actores.
+- 📄 [03. Requerimientos del Sistema (RF y RNF)](03-Requerimientos-del-Sistema.md): Matriz completa de requerimientos funcionales y no funcionales.
+- 📄 [04. Reglas de Negocio](04-Reglas-de-Negocio.md): Fórmulas de prorrateo, papelera de 30 días, unicidad y anti-IDOR.
 
 ### 📁 2. Arquitectura, Datos y Diseño
 Estructura técnica, persistencia y decisiones de ingeniería.
-- 📄 [05. Arquitectura del Sistema](05-Arquitectura-del-Sistema): Diagrama en capas, flujo de datos y responsabilidades de componentes.
-- 📄 [06. Tecnologías y Dependencias](06-Tecnologias-y-Dependencias): Stack tecnológico justificado de producción y desarrollo.
-- 📄 [07. Estructura del Proyecto](07-Estructura-del-Proyecto): Árbol de carpetas y descripción detallada de archivos.
-- 📄 [08. Base de Datos y Modelo de Datos](08-Base-de-Datos-y-Modelos): Diagrama Entidad-Relación (ER), modelos Prisma, claves e índices.
-- 📄 [17. Decisiones Técnicas (ADR)](17-Decisiones-Tecnicas-ADR): Registro de decisiones de arquitectura (Express 5, Bcrypt, Bruno, Vitest).
+- 📄 [05. Arquitectura del Sistema](05-Arquitectura-del-Sistema.md): Capa de servicios (`ListService`, `SseService`), modelos, controladores y Worker Threads.
+- 📄 [06. Tecnologías y Dependencias](06-Tecnologias-y-Dependencias.md): Stack tecnológico justificado de producción y desarrollo.
+- 📄 [07. Estructura del Proyecto](07-Estructura-del-Proyecto.md): Árbol de carpetas actualizado con frontend, servicios y colecciones.
+- 📄 [08. Base de Datos y Modelo de Datos](08-Base-de-Datos-y-Modelos.md): Diagrama Entidad-Relación (ER), modelos `User`, `List` y `ListItem`.
+- 📄 [17. Decisiones Técnicas (ADR)](17-Decisiones-Tecnicas-ADR.md): Registro de decisiones de arquitectura (Express 5, Bcrypt, Prisma, Soft Delete, Bruno).
 
 ### 📁 3. API, Endpoints y Frontend
-Contratos de comunicación, flujos dinámicos e integración con clientes.
-- 📄 [09. Backend y Catálogo de API](09-Backend-y-Catalogo-API): Contratos REST de todos los endpoints, payloads JSON, cabeceras y códigos HTTP.
-- 📄 [10. Frontend](10-Frontend): Estado actual, requerimientos para consumo de la API y puntos por definir.
-- 📄 [13. Flujos Principales del Sistema](13-Flujos-Principales-del-Sistema): Diagramas de secuencia Mermaid (Login Bcrypt, Refresh Token, Anti-IDOR).
+Contratos de comunicación, interfaz de usuario y flujos de negocio.
+- 📄 [09. Backend y Catálogo de API](09-Backend-y-Catalogo-API.md): Contratos REST de ítems, papelera, estados, eventos SSE y autenticación.
+- 📄 [10. Frontend](10-Frontend.md): Interfaz web en `/app`, controles en tiempo real, desglose de ítems y papelera interactiva.
+- 📄 [13. Flujos Principales del Sistema](13-Flujos-Principales-del-Sistema.md): Diagramas de secuencia Mermaid (Cálculo de gastos, Papelera/Restore, Login, Anti-IDOR).
 
 ### 📁 4. Seguridad en Profundidad
 Criptografía, control de acceso y blindaje perimetral.
-- 📄 [11. Autenticación, Autorización y Seguridad](11-Autenticacion-Autorizacion-y-Seguridad): Cifrado Bcrypt, JWT, Refresh Tokens, sanitización (SQLi, NoSQLi, XSS) y Rate Limiting.
-- 📄 [12. Roles y Permisos (RBAC)](12-Roles-y-Permisos): Middleware factoría `requireRole` y política de propiedad de recursos.
+- 📄 [11. Autenticación, Autorización y Seguridad](11-Autenticacion-Autorizacion-y-Seguridad.md): Cifrado Bcrypt, JWT, Refresh Tokens, sanitización (SQLi, NoSQLi, XSS) y Rate Limiting.
+- 📄 [12. Roles y Permisos (RBAC)](12-Roles-y-Permisos.md): Middleware factoría `requireRole` y política de propiedad de recursos.
 
 ### 📁 5. Calidad, Operaciones y Puesta en Marcha
 Pruebas, CI/CD, metodologías y manuales prácticos.
-- 📄 [14. Testing y Control de Calidad (QA)](14-Testing-y-QA): Pruebas de integración con Vitest + Supertest y métricas de latencia.
-- 📄 [15. Deployment e Infraestructura](15-Deployment-e-Infraestructura): Pipeline de GitHub Actions (CI) y consideraciones de despliegue.
-- 📄 [16. Git y Metodología de Trabajo](16-Git-y-Metodologia-de-Trabajo): Flujo GitFlow por Historias de Usuario (HU01 - HU20) y equipo.
-- 📄 [18. Problemas Conocidos y Limitaciones](18-Problemas-Conocidos-y-Limitaciones): Registro transparente de deuda técnica y cuellos de botella.
-- 📄 [19. Roadmap del Proyecto](19-Roadmap): Cronología de funcionalidades implementadas y fases planificadas.
-- 📄 [20. Manual de Usuario y Colección Bruno](20-Manual-de-Usuario-y-Coleccion-Bruno): Guía paso a paso para levantar el proyecto y usar la colección Bruno.
-
----
-
-## 🧭 Rutas de Lectura Sugeridas
-
-Según tu rol o necesidad, te recomendamos seguir estos itinerarios:
-
-```text
-┌────────────────────────────────────────────────────────────────────────┐
-│ 🚀 Si eres nuevo en el proyecto / Evaluador:                           │
-│ 1. [02. Descripción General] ➔ 2. [05. Arquitectura] ➔ 3. [20. Manual] │
-└────────────────────────────────────────────────────────────────────────┘
-
-┌────────────────────────────────────────────────────────────────────────┐
-│ 💻 Si eres Desarrollador Frontend o vas a consumir la API:              │
-│ 1. [09. Catálogo de API] ➔ 2. [11. Seguridad] ➔ 3. [20. Manual Bruno]   │
-└────────────────────────────────────────────────────────────────────────┘
-
-┌────────────────────────────────────────────────────────────────────────┐
-│ 🛡️ Si estás auditando Seguridad o Calidad:                             │
-│ 1. [11. Seguridad] ➔ 2. [12. Roles RBAC] ➔ 3. [14. Testing QA]         │
-└────────────────────────────────────────────────────────────────────────┘
-```
+- 📄 [14. Testing y Control de Calidad (QA)](14-Testing-y-QA.md): Suite de 78 pruebas de integración automatizadas con Vitest y Supertest.
+- 📄 [15. Deployment e Infraestructura](15-Deployment-e-Infraestructura.md): Pipeline de CI, Dockerfile multi-stage, Docker Compose y Render.
+- 📄 [16. Git y Metodología de Trabajo](16-Git-y-Metodologia-de-Trabajo.md): Trazabilidad de las 38 Historias de Usuario (HU01 - HU38).
+- 📄 [18. Problemas Conocidos y Limitaciones](18-Problemas-Conocidos-y-Limitaciones.md): Deuda técnica y resolución del modelado de ítems.
+- 📄 [19. Roadmap del Proyecto](19-Roadmap.md): Cronología consolidada de las fases y funcionalidades completadas.
+- 📄 [20. Manual de Usuario y Colección Bruno](20-Manual-de-Usuario-y-Coleccion-Bruno.md): Guía de uso de la interfaz web y colecciones de Bruno.

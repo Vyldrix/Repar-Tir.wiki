@@ -1,10 +1,10 @@
 # 16. Git y Metodología de Trabajo
 
 ## Metadatos de la Documentación
-- **Qué información contiene:** Flujo de trabajo, convenciones de ramas y trazabilidad de las 20 Historias de Usuario.
+- **Qué información contiene:** Flujo de trabajo, convenciones de ramas y trazabilidad de las 38 Historias de Usuario (HU01 - HU38).
 - **Qué información ya tenemos:** Historial completo de commits y merges en el repositorio.
-- **Qué información falta:** Reglas de aprobación de Pull Requests requeridas en GitHub [POR DEFINIR].
-- **Qué documentar más adelante:** Versiones semánticas etiquetadas con git tags (`v1.0.0`).
+- **Qué información falta:** Reglas de branch protection en GitHub Enterprise [Fase futura].
+- **Qué documentar más adelante:** Lanzamiento de versiones semánticas etiquetadas con git tags (`v1.0.0`).
 
 ---
 
@@ -12,12 +12,14 @@
 El proyecto utiliza GitFlow adaptado por Historias de Usuario (HU):
 - `main`: Rama de producción estable.
 - `develop`: Rama de integración continua.
-- `developerLautaro` / `developerMayra`: Ramas de trabajo de los desarrolladores.
-- `HU-#<Número>-<Descripción>`: Ramas de características fusionadas mediante Pull Requests.
+- `developerLautaro` / `developerMayra`: Ramas de trabajo activas de los desarrolladores.
+- `feat/hu<Número>-<descripción>`: Ramas de características fusionadas mediante Pull Requests en orden secuencial.
 
-## 2. Matriz de Historias de Usuario (HU01 - HU20)
+---
 
-| Historia de Usuario | Descripción | Estado |
+## 2. Matriz de Historias de Usuario (HU01 - HU38)
+
+| Historia | Descripción | Estado |
 | :--- | :--- | :---: |
 | **HU01** | Lógica de formulario y registro de usuarios | 🟢 IMPLEMENTADO |
 | **HU02** | Lógica de inicio de sesión | 🟢 IMPLEMENTADO |
@@ -39,6 +41,26 @@ El proyecto utiliza GitFlow adaptado por Historias de Usuario (HU):
 | **HU18** | Rate limiting específico y auditoría en login | 🟢 IMPLEMENTADO |
 | **HU19** | Sanitización contra inyecciones SQL, NoSQL y XSS | 🟢 IMPLEMENTADO |
 | **HU20** | Colección oficial de endpoints en Bruno | 🟢 IMPLEMENTADO |
+| **HU21** | Modificación del pipeline para despliegue en Render | 🟢 IMPLEMENTADO |
+| **HU22** | Implementación de capa de servicios `ListService` | 🟢 IMPLEMENTADO |
+| **HU23** | Modelado de estados de lista en Prisma (`BORRADOR`, `CONFIRMADA`, `ELIMINADA`) | 🟢 IMPLEMENTADO |
+| **HU24** | Endpoint `PATCH /api/lists/:id/status` y máquina de estados | 🟢 IMPLEMENTADO |
+| **HU25** | Tests de integración para transiciones de estado válidas e inválidas | 🟢 IMPLEMENTADO |
+| **HU26** | Idempotencia en creación de listas mediante `Idempotency-Key` | 🟢 IMPLEMENTADO |
+| **HU27** | Endpoint `POST /api/auth/logout` y revocación comprobable de tokens | 🟢 IMPLEMENTADO |
+| **HU28** | Procesamiento asíncrono en Worker Thread y canal SSE | 🟢 IMPLEMENTADO |
+| **HU29** | Dockerfile multi-stage y Docker Compose | 🟢 IMPLEMENTADO |
+| **HU30** | Interfaz web de usuario en `frontend/` servida en `/app` | 🟢 IMPLEMENTADO |
+| **HU31** | Colección Bruno con escenarios de evaluación docente | 🟢 IMPLEMENTADO |
+| **HU32** | Modelado de `ListItem`, `participantsCount` y `deletedAt` en Prisma y DTOs | 🟢 IMPLEMENTADO |
+| **HU33** | Endpoints de ítems y cálculo automático de gastos repartidos | 🟢 IMPLEMENTADO |
+| **HU34** | Papelera de reciclaje (soft delete) y restauración con protección IDOR | 🟢 IMPLEMENTADO |
+| **HU35** | Purga automática y periódica de listas tras 30 días en papelera | 🟢 IMPLEMENTADO |
+| **HU36** | Frontend interactivo con carga de ítems, reparto en vivo y panel de papelera | 🟢 IMPLEMENTADO |
+| **HU37** | Colección Bruno para ítems, reparto de gastos y ciclo de papelera | 🟢 IMPLEMENTADO |
+| **HU38** | Suite completa de pruebas de integración para ítems y papelera | 🟢 IMPLEMENTADO |
+
+---
 
 ## 3. Equipo de Desarrollo
 - **Lautaro Loyola** ([@Vyldrix](https://github.com/Vyldrix))

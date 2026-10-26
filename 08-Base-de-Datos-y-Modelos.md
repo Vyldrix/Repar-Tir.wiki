@@ -1,10 +1,10 @@
 # 08. Base de Datos y Modelo de Datos
 
 ## Metadatos de la Documentación
-- **Qué información contiene:** Modelo Entidad-Relación, esquema Prisma, tipos, claves e índices.
-- **Qué información ya tenemos:** Archivo `prisma/schema.prisma` y migraciones aplicadas.
-- **Qué información falta:** Motor para entorno de producción [POR DEFINIR].
-- **Qué documentar más adelante:** Entidad relacional para los ítems individuales de listas.
+- **Qué información contiene:** Modelo Entidad-Relación, esquema Prisma actualizado, tipos, claves foráneas, índices y borrado en cascada.
+- **Qué información ya tenemos:** Archivo `prisma/schema.prisma` y migraciones aplicadas hasta `add_items_participants_and_deleted_at`.
+- **Qué información falta:** Migración a PostgreSQL [Fase futura].
+- **Qué documentar más adelante:** Particionamiento o índices avanzados de alta concurrencia.
 
 ---
 
@@ -13,6 +13,7 @@
 ```mermaid
 erDiagram
     users ||--o{ lists : "posee (1:N)"
+    lists ||--o{ list_items : "contiene (1:N)"
     
     users {
         String id PK "UUID v4 (@default(uuid()))"
@@ -25,22 +26,55 @@ erDiagram
     lists {
         String id PK "UUID v4 (@default(uuid()))"
         String title "Título de lista (máx. 255 chars)"
+        String status "Estado (BORRADOR, CONFIRMADA, ELIMINADA)"
+        String idempotencyKey "Clave única para evitar duplicados"
+        Int participantsCount "Cantidad de personas a repartir (default 1)"
+        DateTime deletedAt "Fecha de soft delete en papelera"
         String userId FK "users.id (ON DELETE CASCADE)"
+        DateTime createdAt "Timestamp (@default(now()))"
+        DateTime updatedAt "Timestamp (@updatedAt)"
+    }
+
+    list_items {
+        String id PK "UUID v4 (@default(uuid()))"
+        String name "Nombre del ítem (máx. 255 chars)"
+        Float price "Precio unitario (>= 0)"
+        Int quantity "Cantidad adquirida (>= 1)"
+        String listId FK "lists.id (ON DELETE CASCADE)"
         DateTime createdAt "Timestamp (@default(now()))"
         DateTime updatedAt "Timestamp (@updatedAt)"
     }
 ```
 
 ## 2. Definición del Modelo de Datos (Prisma)
+
 - **Tabla `users`:**
   - `id`: String UUID (PK).
   - `username`: String único.
-  - `email`: String único con formato de correo validado.
-  - `passwordHash`: String con hash Bcrypt (`$2b$10$...`).
+  - `email`: String único con formato de correo electrónico validado.
+  - `passwordHash`: String con hash seguro Bcrypt (`$2b$10$...`).
   - `createdAt`: DateTime automático.
+  - Relación: `lists List[]`.
+
 - **Tabla `lists`:**
   - `id`: String UUID (PK).
   - `title`: String con longitud máxima de 255 caracteres.
+  - `status`: String con valor por defecto `'BORRADOR'`.
+  - `idempotencyKey`: String opcional para garantizar idempotencia operativa (`@@unique([userId, idempotencyKey])`).
+  - `participantsCount`: Entero mayor o igual a 1 (por defecto `1`).
+  - `deletedAt`: DateTime opcional para **soft delete** (si es `null`, la lista está activa; si tiene fecha, está en la papelera).
   - `userId`: String FK referenciando a `users(id)` con **`onDelete: Cascade`**.
   - `createdAt` / `updatedAt`: Marcas temporales automáticas.
-  - **Índice secundario:** `@@index([userId])` para optimizar consultas filtradas por usuario.
+  - Relación: `items ListItem[]`.
+  - **Índices:**
+    - `@@index([userId])` para consultas rápidas por usuario.
+    - `@@index([deletedAt])` para filtrado y tareas de purga periódicas.
+
+- **Tabla `list_items` (HU32):**
+  - `id`: String UUID (PK).
+  - `name`: String descriptivo del ítem.
+  - `price`: Float (número decimal mayor o igual a 0).
+  - `quantity`: Entero mayor o igual a 1 (por defecto `1`).
+  - `listId`: String FK referenciando a `lists(id)` con **`onDelete: Cascade`** (al eliminarse o purgarse la lista, sus ítems se eliminan automáticamente).
+  - `createdAt` / `updatedAt`: Marcas temporales automáticas.
+  - **Índice:** `@@index([listId])` para optimizar consultas de ítems por lista.

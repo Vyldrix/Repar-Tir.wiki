@@ -2,8 +2,8 @@
 
 ## Metadatos de la Documentación
 - **Qué información contiene:** Estado consolidado de todas las historias de usuario y fases planificadas.
-- **Qué información ya tenemos:** Totalidad de las ramas HU01 a HU20 fusionadas en el código base.
-- **Qué información falta:** Cronograma de versiones mayores de frontend [POR DEFINIR].
+- **Qué información ya tenemos:** Totalidad de las 38 Historias de Usuario (HU01 a HU38) fusionadas en el código base.
+- **Qué información falta:** Cronograma de versiones móviles nativas [Fase futura].
 - **Qué documentar más adelante:** Versiones productivas taggeadas (`v1.0.0`).
 
 ---
@@ -30,7 +30,22 @@
 | | Rate limiting dedicado y auditoría en login (HU18) | 🟢 IMPLEMENTADO |
 | | Sanitización perimetral (SQLi, NoSQLi, XSS) (HU19) | 🟢 IMPLEMENTADO |
 | | Colección de endpoints en Bruno (HU20) | 🟢 IMPLEMENTADO |
-| **Fase 3: Expansión Productiva** | Interfaz gráfica de usuario (Frontend web/móvil) | 🔵 PLANIFICADO |
-| | Modelo relacional para ítems de listas (`ListItem`) | 🔵 PLANIFICADO |
-| | Migración del ORM a PostgreSQL | 🔵 PLANIFICADO |
-| | Contenerización con Docker y Docker Compose | 🔵 PLANIFICADO |
+| **Fase 3: Arquitectura y Despliegue** | Modificación del pipeline para despliegue en Render (HU21) | 🟢 IMPLEMENTADO |
+| | Capa de servicios `ListService` y desacoplamiento (HU22) | 🟢 IMPLEMENTADO |
+| | Máquina de estados de lista (`BORRADOR`, `CONFIRMADA`, `ELIMINADA`) (HU23, HU24, HU25) | 🟢 IMPLEMENTADO |
+| | Idempotencia en creación con `Idempotency-Key` (HU26) | 🟢 IMPLEMENTADO |
+| | Cierre de sesión y revocación de tokens comprobable (HU27) | 🟢 IMPLEMENTADO |
+| | Procesamiento asíncrono en Worker Thread y canal SSE (HU28) | 🟢 IMPLEMENTADO |
+| | Contenerización con Docker y Docker Compose (HU29) | 🟢 IMPLEMENTADO |
+| | Interfaz Web de pruebas en `frontend/` servida en `/app` (HU30) | 🟢 IMPLEMENTADO |
+| | Colección Bruno para evaluación docente (HU31) | 🟢 IMPLEMENTADO |
+| **Fase 4: Gastos y Papelera** | Modelado relacional de ítems (`ListItem`), personas y papelera en Prisma (HU32) | 🟢 IMPLEMENTADO |
+| | Endpoints CRUD de ítems y cálculo automático de gastos por participante (HU33) | 🟢 IMPLEMENTADO |
+| | Papelera de reciclaje (soft delete) y restauración con protección IDOR (HU34) | 🟢 IMPLEMENTADO |
+| | Purga automática periódica tras 30 días de retención en papelera (HU35) | 🟢 IMPLEMENTADO |
+| | Actualización del frontend con cuadro de cálculo en vivo y panel de papelera (HU36) | 🟢 IMPLEMENTADO |
+| | Colección Bruno para ítems, cálculo de gastos y ciclo de papelera (HU37) | 🟢 IMPLEMENTADO |
+| | Suite completa de 78 pruebas de integración automatizadas en Vitest (HU38) | 🟢 IMPLEMENTADO |
+| **Fase 5: Escalabilidad Futura** | Migración del motor de base de datos a PostgreSQL en la nube | 🔵 PLANIFICADO |
+| | Almacén de sesiones y rate limiting distribuido con Redis | 🔵 PLANIFICADO |
+| | Aplicación móvil nativa multiplataforma (React Native / Flutter) | 🔵 PLANIFICADO |

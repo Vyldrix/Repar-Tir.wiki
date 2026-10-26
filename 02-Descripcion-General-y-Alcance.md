@@ -2,35 +2,37 @@
 
 ## Metadatos de la Documentación
 - **Qué información contiene:** Propósito y delimitación de alcance funcional y técnico del sistema, junto con los actores involucrados.
-- **Qué información ya tenemos:** Backend completo con 20 HUs integradas.
-- **Qué información falta:** Contexto de negocio exacto sobre qué tipo de elementos agrupan las listas en el producto final [POR DEFINIR].
-- **Qué documentar más adelante:** Integración con pasarelas de pago o notificaciones si se incorporan en el futuro.
+- **Qué información ya tenemos:** Sistema completo con 38 HUs integradas, gestión de ítems, reparto de gastos y papelera de 30 días.
+- **Qué información falta:** Migración a PostgreSQL en la nube [Fase de escalabilidad futura].
+- **Qué documentar más adelante:** Integración con billeteras virtuales o pasarelas de pago.
 
 ---
 
 ## 1. Descripción del Sistema
-Repar-Tir actúa como la capa de servicios central de una solución pensada para gestionar listas de datos aisladas por usuario. Toda la lógica de negocio se procesa de forma desacoplada y se expone mediante contratos REST estrictos sobre HTTP.
+**Repar-Tir** actúa como la plataforma central para gestionar listas de gastos compartidos en eventos sociales, compras comunitarias, asados o viajes. Toda la lógica de negocio se procesa de forma desacoplada y se expone tanto mediante contratos REST estrictos sobre HTTP como a través de su interfaz web interactiva servida en `/app`.
 
 ## 2. Objetivos Principales
-- Proteger la privacidad e integridad de los datos de los usuarios mediante criptografía robusta (Bcrypt y HMAC-SHA256).
-- Garantizar que ningún usuario pueda realizar operaciones sobre recursos creados por otros (control anti-IDOR).
-- Mitigar ataques de fuerza bruta y ataques automatizados mediante limitadores de tasa a nivel global y a nivel de formulario de autenticación.
-- Saneamiento sistemático de las entradas para evitar la inyección de código SQL, NoSQL o HTML.
+- **Automatización de Cálculos:** Eliminar los errores manuales al registrar compras, calculando automáticamente subtotales ($precio \times cantidad$), el gasto total acumulado y la división exacta por cada participante.
+- **Trazabilidad y Resguardo:** Evitar pérdidas accidentales de datos mediante un mecanismo de **papelera de reciclaje (soft delete)** con retención de 30 días y capacidad de restauración inmediata.
+- **Aislamiento y Privacidad:** Proteger la titularidad de los recursos garantizando que ningún usuario pueda leer, modificar ni borrar listas o ítems ajenos (mitigación estricta anti-IDOR).
+- **Seguridad Perimetral:** Proteger el sistema contra ataques de fuerza bruta mediante rate limiting multicapa y blindar las entradas contra inyecciones SQL, NoSQL, XSS y polución de prototipos.
 
 ## 3. Delimitación del Alcance
 
 ### 🟢 Alcance Actual (Completado)
-- Gestión de cuentas de usuario: registro, login, refresh y revocación de tokens.
-- Gestión de listas: creación, edición, borrado y búsqueda paginada.
-- Seguridad multicapa: sanitización de entradas, rate limiting global y específico, whitelist de CORS, cabeceras de protección y autenticación JWT con roles.
-- Colección de pruebas automatizadas y manuales en Bruno (`bruno/`).
+- **Gestión de Cuentas:** Registro con Bcrypt, inicio de sesión JWT, refresh tokens rotativos y cierre de sesión con revocación de tokens.
+- **Gestión de Listas y Eventos:** Creación, edición de título y cantidad de participantes, búsqueda paginada y control de estados (`BORRADOR`, `CONFIRMADA`, `ELIMINADA`).
+- **Gestión de Ítems y Gastos:** Alta, edición y eliminación de ítems con precio y cantidad, reflejando en tiempo real el total y el costo por participante.
+- **Papelera de Reciclaje y Ciclo de Retención:** Envío a papelera (soft delete con `deletedAt`), listado de papelera con cuenta regresiva, restauración activa y purga física definitiva de listas con más de 30 días.
+- **Idempotencia y Tareas en Segundo Plano:** Deduplicación con `Idempotency-Key` y ejecución de tareas pesadas en Worker Threads notificadas por Server-Sent Events (SSE).
+- **Interfaz Web Frontend:** Panel completo servido en `/app` para autenticación, gestión de listas, carga dinámica de ítems y panel de papelera.
+- **Contenerización y Calidad:** Dockerfile multi-stage, Docker Compose, colección oficial de Bruno y 78 pruebas de integración automáticas en Vitest.
 
 ### 🔵 Alcance Futuro / Planificado
-- [POR DEFINIR] Aplicación cliente frontend (web o móvil).
-- [POR DEFINIR] Detalle interno de ítems de listas (`ListItem`).
-- [POR DEFINIR] Migración a PostgreSQL y despliegue en la nube.
+- Migración del motor relacional SQLite a PostgreSQL para clústeres de alta disponibilidad.
+- Integración con aplicaciones móviles nativas (React Native / Flutter).
 
 ## 4. Actores del Sistema
 - **Visitante / Usuario Anónimo:** Puede verificar la salud de la API (`GET /api/health`), registrarse (`POST /api/auth/register`) o iniciar sesión (`POST /api/auth/login`).
-- **Usuario Autenticado:** Cuenta con un token JWT válido y posee control sobre sus propias listas.
-- **Administrador:** Usuario con rol `admin` capaz de superar las restricciones del middleware `requireRole(['admin'])`.
+- **Usuario Autenticado:** Posee un token JWT válido y administra exclusivamente sus propias listas, participantes, ítems y papelera.
+- **Administrador:** Usuario con rol `admin` con permisos para tareas de mantenimiento y auditoría.

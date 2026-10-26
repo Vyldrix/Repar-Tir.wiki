@@ -1,10 +1,10 @@
 # 07. Estructura del Proyecto
 
 ## Metadatos de la Documentación
-- **Qué información contiene:** Árbol de archivos y descripción de responsabilidades tras fusionar las 20 historias de usuario.
-- **Qué información ya tenemos:** Repositorio local sincronizado.
-- **Qué información falta:** Directorio de vistas o assets estáticos [POR DEFINIR: innecesario en API pura].
-- **Qué documentar más adelante:** Directorios de scripts de despliegue o contenedores.
+- **Qué información contiene:** Árbol de archivos y descripción de responsabilidades tras la integración de las 38 historias de usuario.
+- **Qué información ya tenemos:** Repositorio local sincronizado y compilado.
+- **Qué información falta:** Directorios para microservicios adicionales [Fase futura].
+- **Qué documentar más adelante:** Estructura de despliegue en Kubernetes si aplica.
 
 ---
 
@@ -14,32 +14,31 @@
 repar-tir/
 ├── .github/
 │   └── workflows/
-│       └── ci.yml                     # Pipeline automatizado de GitHub Actions
-├── bruno/                             # Colección de API para Bruno (HU20)
-│   ├── Autenticacion/
-│   │   ├── Iniciar Sesion.bru         # Request de login
-│   │   └── Registrar Usuario.bru      # Request de registro
-│   ├── environments/
-│   │   ├── Local.bru                  # Variables de entorno local
-│   │   └── Production.bru             # Variables de entorno producción
-│   ├── Health/
-│   │   └── Verificar Estado.bru       # Request de health check
-│   ├── Listas/
-│   │   ├── Actualizar Lista.bru       # Request PUT /api/lists/:id
-│   │   ├── Buscar Listas.bru          # Request POST /api/lists/search
-│   │   ├── Crear Lista.bru            # Request POST /api/lists
-│   │   └── Eliminar Lista.bru         # Request DELETE /api/lists/:id
-│   └── bruno.json                     # Metadatos de la colección
+│       └── ci.yml                     # Pipeline automatizado de GitHub Actions (Node 20 y 22)
+├── bruno/                             # Colección oficial de endpoints de Bruno (HU20, HU31, HU37)
+│   ├── Autenticacion/                 # Requests de registro, login y logout
+│   ├── environments/                  # Entornos Local y Production
+│   ├── Evaluacion-Docente/            # 8 escenarios de prueba exigidos por la cátedra (HU31)
+│   ├── Health/                        # Request de health check
+│   ├── Items-y-Gastos/                # Requests CRUD de ítems y cálculo de gastos (HU37)
+│   ├── Listas/                        # Requests CRUD de listas, búsqueda y estados
+│   ├── Papelera/                      # Requests de papelera, soft delete, restore y purga (HU37)
+│   └── bruno.json                     # Metadatos del manifiesto de la colección
+├── frontend/                          # Interfaz Web de usuario (HU30 y HU36)
+│   ├── app.js                         # Lógica interactiva cliente, SSE y consumo de API
+│   ├── index.html                     # Estructura del panel de control y papelera
+│   └── styles.css                     # Estilos visuales responsivos y cuadro de cálculo
 ├── prisma/
-│   ├── migrations/                    # Historial de migraciones SQL
-│   └── schema.prisma                  # Esquema Prisma (User, List)
+│   ├── migrations/                    # Historial de migraciones SQL (init, status, idempotency, items)
+│   └── schema.prisma                  # Esquema relacional Prisma (User, List, ListItem)
 ├── src/
 │   ├── controllers/
-│   │   ├── auth.controller.ts         # Registro, login, refresh y revoke
-│   │   └── list.controller.ts         # CRUD y búsqueda de listas
+│   │   ├── auth.controller.ts         # Registro, login, refresh, logout y revocación
+│   │   └── list.controller.ts         # Endpoints de listas, ítems, papelera y SSE
 │   ├── dtos/
 │   │   ├── auth.dto.ts                # DTOs de autenticación
-│   │   └── list.dto.ts                # DTOs de listas
+│   │   ├── item.dto.ts                # DTOs de ítems individuales (HU32)
+│   │   └── list.dto.ts                # DTOs de listas con cálculo de gastos y papelera
 │   ├── lib/
 │   │   └── prisma.ts                  # Singleton de PrismaClient
 │   ├── middlewares/
@@ -48,18 +47,24 @@ repar-tir/
 │   │   ├── rate-limit.middleware.ts   # Rate limit global y rate limit de login
 │   │   └── sanitization.middleware.ts # Prevención SQLi, NoSQLi, XSS, Prototype Pollution
 │   ├── models/
-│   │   ├── list.model.ts              # Modelo de listas
-│   │   └── user.model.ts              # Modelo de usuarios y Bcrypt
+│   │   ├── list-item.model.ts         # Modelo DAO para la tabla list_items (HU33)
+│   │   ├── list.model.ts              # Modelo DAO para lists con soft delete y búsqueda
+│   │   └── user.model.ts              # Modelo DAO para usuarios y hash Bcrypt
 │   ├── routes/
 │   │   ├── auth.routes.ts             # Rutas /api/auth
-│   │   └── list.routes.ts             # Rutas /api/lists
-│   ├── app.ts                         # Configuración central de Express
-│   └── index.ts                       # Punto de arranque del servidor
+│   │   └── list.routes.ts             # Rutas /api/lists (CRUD, ítems, papelera, SSE)
+│   ├── services/
+│   │   ├── list.service.ts            # Lógica nuclear: gastos, papelera, idempotencia y estados
+│   │   └── sse.service.ts             # Worker Thread asíncrono y streaming de eventos SSE
+│   ├── app.ts                         # Configuración central de Express y servicio de /app
+│   └── index.ts                       # Punto de arranque y tarea programada de purga de papelera
 ├── tests/
-│   └── app.test.ts                    # Suite completa de pruebas de integración
+│   └── app.test.ts                    # Suite de 78 pruebas automatizadas de integración
 ├── .env.example                       # Plantilla de variables de entorno
-├── eslint.config.mjs                  # Configuración de ESLint
-├── package.json                       # Configuración npm
-├── tsconfig.json                      # Configuración TypeScript
-└── vitest.config.ts                   # Configuración Vitest
+├── docker-compose.yml                 # Orquestación de contenedores y volúmenes persistentes (HU29)
+├── Dockerfile                         # Multi-stage build optimizado para producción (HU29)
+├── eslint.config.mjs                  # Configuración de ESLint con typescript-eslint
+├── package.json                       # Metadatos, scripts y dependencias npm
+├── tsconfig.json                      # Configuración del compilador TypeScript
+└── vitest.config.ts                   # Configuración del framework Vitest
 ```
