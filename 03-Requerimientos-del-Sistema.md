@@ -1,8 +1,8 @@
 # 03. Requerimientos del Sistema (RF y RNF)
 
 ## Metadatos de la Documentación
-- **Qué información contiene:** Especificación formal de los Requerimientos Funcionales y No Funcionales del sistema tras la integración de las 38 historias de usuario.
-- **Qué información ya tenemos:** Código fuente validado por la suite de 78 pruebas en `tests/app.test.ts`.
+- **Qué información contiene:** Especificación formal de los Requerimientos Funcionales y No Funcionales del sistema tras la integración de las 40 historias de usuario.
+- **Qué información ya tenemos:** Código fuente validado por las 7 suites modulares de pruebas (`85 tests`) en el directorio `tests/`.
 - **Qué información falta:** Métricas de carga masiva en clúster cloud (>10.000 req/s) [Fase futura].
 - **Qué documentar más adelante:** Requerimientos para pasarelas de pago y billeteras.
 
@@ -30,7 +30,7 @@
 | **RF-16** | Control de ciclo de estados (`BORRADOR`, `CONFIRMADA`, `ELIMINADA`) con máquina de estados. | 🟢 | `PATCH /api/lists/:id/status`, `ListService.updateStatus` |
 | **RF-17** | Idempotencia en creación de listas mediante cabecera `Idempotency-Key`. | 🟢 | `ListService.create` |
 | **RF-18** | Tarea pesada asíncrona en Worker Thread y notificación en tiempo real vía SSE. | 🟢 | `SseService`, `GET /api/lists/:id/events` |
-| **RF-19** | Interfaz web interactiva en `/app` para operar listas, gastos y papelera. | 🟢 | `frontend/index.html`, `frontend/app.js` |
+| **RF-19** | Interfaz web interactiva en `/app` con modales oscuros, notificaciones Toast, buscador en vivo y papelera. | 🟢 | `frontend/index.html`, `frontend/app.js`, `frontend/styles.css` |
 | **RF-20** | Verificación pública del estado de salud de la API. | 🟢 | `GET /api/health` |
 | **RF-21** | Colección oficial y parametrizada para pruebas manuales y docentes en Bruno. | 🟢 | Colección Bruno en `bruno/` |
 
@@ -50,3 +50,4 @@
 | **RNF-08** | **Integridad Referencial** | Borrado en cascada (`onDelete: Cascade`) en ítems subordinados a listas y listas de usuarios. | 🟢 |
 | **RNF-09** | **Contenerización** | Despliegue reproducible y aislado mediante Dockerfile multi-stage y Docker Compose. | 🟢 |
 | **RNF-10** | **Tiempos de Respuesta** | Respuestas resueltas en latencias inferiores a 200 ms. | 🟢 |
+| **RNF-11** | **Mantenibilidad de Tests** | Suite de pruebas modularizada por dominio funcional y ejecución determinística (`fileParallelism: false`). | 🟢 |

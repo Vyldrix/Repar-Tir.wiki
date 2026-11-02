@@ -1,7 +1,7 @@
 # 16. Git y Metodología de Trabajo
 
 ## Metadatos de la Documentación
-- **Qué información contiene:** Flujo de trabajo, convenciones de ramas y trazabilidad de las 38 Historias de Usuario (HU01 - HU38).
+- **Qué información contiene:** Flujo de trabajo, convenciones de ramas y trazabilidad de las 40 Historias de Usuario (HU01 - HU40).
 - **Qué información ya tenemos:** Historial completo de commits y merges en el repositorio.
 - **Qué información falta:** Reglas de branch protection en GitHub Enterprise [Fase futura].
 - **Qué documentar más adelante:** Lanzamiento de versiones semánticas etiquetadas con git tags (`v1.0.0`).
@@ -13,11 +13,11 @@ El proyecto utiliza GitFlow adaptado por Historias de Usuario (HU):
 - `main`: Rama de producción estable.
 - `develop`: Rama de integración continua.
 - `developerLautaro` / `developerMayra`: Ramas de trabajo activas de los desarrolladores.
-- `feat/hu<Número>-<descripción>`: Ramas de características fusionadas mediante Pull Requests en orden secuencial.
+- `HU#<Número>-<descripción>` / `feat/hu<Número>-<descripción>`: Ramas de características desarrolladas mediante TDD y fusionadas mediante Pull Requests sin conflictos.
 
 ---
 
-## 2. Matriz de Historias de Usuario (HU01 - HU38)
+## 2. Matriz de Historias de Usuario (HU01 - HU40)
 
 | Historia | Descripción | Estado |
 | :--- | :--- | :---: |
@@ -58,7 +58,9 @@ El proyecto utiliza GitFlow adaptado por Historias de Usuario (HU):
 | **HU35** | Purga automática y periódica de listas tras 30 días en papelera | 🟢 IMPLEMENTADO |
 | **HU36** | Frontend interactivo con carga de ítems, reparto en vivo y panel de papelera | 🟢 IMPLEMENTADO |
 | **HU37** | Colección Bruno para ítems, reparto de gastos y ciclo de papelera | 🟢 IMPLEMENTADO |
-| **HU38** | Suite completa de pruebas de integración para ítems y papelera | 🟢 IMPLEMENTADO |
+| **HU38** | Suite de pruebas de integración para ítems y papelera | 🟢 IMPLEMENTADO |
+| **HU39** | Modularización y separación de responsabilidades en la suite de tests (7 suites) | 🟢 IMPLEMENTADO |
+| **HU40** | Pulido integral de UI/UX, modales oscuros, notificaciones Toast y fluidez en Frontend | 🟢 IMPLEMENTADO |
 
 ---
 

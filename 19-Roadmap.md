@@ -2,7 +2,7 @@
 
 ## Metadatos de la Documentación
 - **Qué información contiene:** Estado consolidado de todas las historias de usuario y fases planificadas.
-- **Qué información ya tenemos:** Totalidad de las 38 Historias de Usuario (HU01 a HU38) fusionadas en el código base.
+- **Qué información ya tenemos:** Totalidad de las 40 Historias de Usuario (HU01 a HU40) fusionadas en el código base.
 - **Qué información falta:** Cronograma de versiones móviles nativas [Fase futura].
 - **Qué documentar más adelante:** Versiones productivas taggeadas (`v1.0.0`).
 
@@ -45,7 +45,9 @@
 | | Purga automática periódica tras 30 días de retención en papelera (HU35) | 🟢 IMPLEMENTADO |
 | | Actualización del frontend con cuadro de cálculo en vivo y panel de papelera (HU36) | 🟢 IMPLEMENTADO |
 | | Colección Bruno para ítems, cálculo de gastos y ciclo de papelera (HU37) | 🟢 IMPLEMENTADO |
-| | Suite completa de 78 pruebas de integración automatizadas en Vitest (HU38) | 🟢 IMPLEMENTADO |
-| **Fase 5: Escalabilidad Futura** | Migración del motor de base de datos a PostgreSQL en la nube | 🔵 PLANIFICADO |
+| | Suite de pruebas de integración automatizadas en Vitest (HU38) | 🟢 IMPLEMENTADO |
+| **Fase 5: Calidad Modular y UX Final** | Modularización de la suite de tests en 7 archivos por dominio (85 tests) (HU39) | 🟢 IMPLEMENTADO |
+| | Pulido integral de UI/UX con modales oscuros, notificaciones Toast, buscador y gestión SSE (HU40) | 🟢 IMPLEMENTADO |
+| **Fase 6: Escalabilidad Futura** | Migración del motor de base de datos a PostgreSQL en la nube | 🔵 PLANIFICADO |
 | | Almacén de sesiones y rate limiting distribuido con Redis | 🔵 PLANIFICADO |
 | | Aplicación móvil nativa multiplataforma (React Native / Flutter) | 🔵 PLANIFICADO |

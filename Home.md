@@ -10,20 +10,20 @@
 ![Docker](https://img.shields.io/badge/Docker-Ready-2496ED?style=flat-square&logo=docker&logoColor=white)
 ![Bruno](https://img.shields.io/badge/Bruno-Collection-FF6C37?style=flat-square)
 
-Bienvenido al centro de documentación técnica y funcional de **Repar-Tir**. Este espacio centraliza la arquitectura, modelos de datos, seguridad, catálogo de endpoints, interfaz frontend y guías operativas del proyecto.
+Bienvenido al centro de documentación técnica y funcional de **Repar-Tir**. Este espacio centraliza la arquitectura, modelos de datos, concurrencia y paralelismo, seguridad, catálogo de endpoints, interfaz frontend y guías operativas del proyecto.
 
 ---
 
-## 📌 Estado del Proyecto: 🟢 100% Implementado y Probado (HU01 a HU38)
+## 📌 Estado del Proyecto: 🟢 100% Implementado y Probado (HU01 a HU40)
 
-El sistema cuenta con las **38 Historias de Usuario (HU01 a HU38)** completamente desarrolladas, probadas e integradas. Incorpora:
+El sistema cuenta con las **40 Historias de Usuario (HU01 a HU40)** completamente desarrolladas, probadas e integradas. Incorpora:
 - **Gestión de Gastos y Reparto:** Modelado de ítems con precios y cantidades, conteo de personas y cálculo automático del gasto consolidado y costo por persona.
 - **Papelera de Reciclaje (Soft Delete):** Mover a papelera, retención con cuenta regresiva de 30 días, recuperación/restauración de listas y purga automática periódica.
 - **Seguridad Perimetral y Anti-IDOR:** Control de acceso JWT con Refresh Tokens, Bcrypt, sanitización contra inyecciones y rate limiting multicapa.
-- **Máquina de Estados e Idempotencia:** Flujo estricto `BORRADOR ➔ CONFIRMADA ➔ ELIMINADA` y deduplicación con `Idempotency-Key`.
-- **Procesamiento Asíncrono y SSE:** Worker Threads en segundo plano y canal de eventos Server-Sent Events.
-- **Interfaz Web Frontend en `/app`:** Panel visual interactivo con cálculo en vivo y pestaña de papelera.
-- **Contenerización Docker y Colección Bruno:** Dockerfile multi-stage, Docker Compose y suite de 78 pruebas de integración.
+- **Máquina de Estados e Idempotencia:** Flujo estricto `BORRADOR ➔ CONFIRMADA ➔ ELIMINADA` y deduplicación concurrente con `Idempotency-Key`.
+- **Procesamiento Asíncrono, Concurrencia y Paralelismo:** Worker Threads en segundo plano (`node:worker_threads`), bloqueo en vuelo (`inFlightCreations`) y canal de eventos Server-Sent Events (SSE).
+- **Interfaz Web Frontend en `/app` (HU30, HU36 y HU40):** Diseño oscuro (*Tailwind CSS + Glassmorphism*), modales personalizados de edición (`#customModal`), notificaciones flotantes (*Toasts*), buscador reactivo y papelera interactiva.
+- **Suite de Pruebas Modularizada y Contenerización Docker (HU29, HU38 y HU39):** Dockerfile multi-stage, Docker Compose y **85 pruebas automatizadas distribuidas en 7 suites modulares**.
 
 ---
 
@@ -40,16 +40,16 @@ Bases conceptuales, objetivos y normativas del dominio.
 
 ### 📁 2. Arquitectura, Datos y Diseño
 Estructura técnica, persistencia y decisiones de ingeniería.
-- 📄 [05. Arquitectura del Sistema](05-Arquitectura-del-Sistema.md): Capa de servicios (`ListService`, `SseService`), modelos, controladores y Worker Threads.
+- 📄 [05. Arquitectura del Sistema](05-Arquitectura-del-Sistema.md): Capa de servicios (`ListService`, `SseService`), concurrencia, paralelismo y Worker Threads.
 - 📄 [06. Tecnologías y Dependencias](06-Tecnologias-y-Dependencias.md): Stack tecnológico justificado de producción y desarrollo.
-- 📄 [07. Estructura del Proyecto](07-Estructura-del-Proyecto.md): Árbol de carpetas actualizado con frontend, servicios y colecciones.
+- 📄 [07. Estructura del Proyecto](07-Estructura-del-Proyecto.md): Árbol de carpetas actualizado con suites modulares de testing, frontend y servicios.
 - 📄 [08. Base de Datos y Modelo de Datos](08-Base-de-Datos-y-Modelos.md): Diagrama Entidad-Relación (ER), modelos `User`, `List` y `ListItem`.
 - 📄 [17. Decisiones Técnicas (ADR)](17-Decisiones-Tecnicas-ADR.md): Registro de decisiones de arquitectura (Express 5, Bcrypt, Prisma, Soft Delete, Bruno).
 
 ### 📁 3. API, Endpoints y Frontend
 Contratos de comunicación, interfaz de usuario y flujos de negocio.
 - 📄 [09. Backend y Catálogo de API](09-Backend-y-Catalogo-API.md): Contratos REST de ítems, papelera, estados, eventos SSE y autenticación.
-- 📄 [10. Frontend](10-Frontend.md): Interfaz web en `/app`, controles en tiempo real, desglose de ítems y papelera interactiva.
+- 📄 [10. Frontend](10-Frontend.md): Interfaz web en `/app`, modales oscuros, notificaciones Toast, buscador en vivo y papelera interactiva.
 - 📄 [13. Flujos Principales del Sistema](13-Flujos-Principales-del-Sistema.md): Diagramas de secuencia Mermaid (Cálculo de gastos, Papelera/Restore, Login, Anti-IDOR).
 
 ### 📁 4. Seguridad en Profundidad
@@ -59,9 +59,9 @@ Criptografía, control de acceso y blindaje perimetral.
 
 ### 📁 5. Calidad, Operaciones y Puesta en Marcha
 Pruebas, CI/CD, metodologías y manuales prácticos.
-- 📄 [14. Testing y Control de Calidad (QA)](14-Testing-y-QA.md): Suite de 78 pruebas de integración automatizadas con Vitest y Supertest.
+- 📄 [14. Testing y Control de Calidad (QA)](14-Testing-y-QA.md): Suite modular de 85 pruebas automatizadas con Vitest, Supertest y Stryker.
 - 📄 [15. Deployment e Infraestructura](15-Deployment-e-Infraestructura.md): Pipeline de CI, Dockerfile multi-stage, Docker Compose y Render.
-- 📄 [16. Git y Metodología de Trabajo](16-Git-y-Metodologia-de-Trabajo.md): Trazabilidad de las 38 Historias de Usuario (HU01 - HU38).
+- 📄 [16. Git y Metodología de Trabajo](16-Git-y-Metodologia-de-Trabajo.md): Trazabilidad de las 40 Historias de Usuario (HU01 - HU40).
 - 📄 [18. Problemas Conocidos y Limitaciones](18-Problemas-Conocidos-y-Limitaciones.md): Deuda técnica y resolución del modelado de ítems.
 - 📄 [19. Roadmap del Proyecto](19-Roadmap.md): Cronología consolidada de las fases y funcionalidades completadas.
 - 📄 [20. Manual de Usuario y Colección Bruno](20-Manual-de-Usuario-y-Coleccion-Bruno.md): Guía de uso de la interfaz web y colecciones de Bruno.

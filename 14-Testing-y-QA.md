@@ -1,50 +1,49 @@
 # 14. Testing y Control de Calidad (QA)
 
 ## Metadatos de la Documentación
-- **Qué información contiene:** Descripción de la suite de 78 pruebas automatizadas de integración con Vitest y Supertest, cobertura y validación de la colección Bruno.
-- **Qué información ya tenemos:** Archivo `tests/app.test.ts` con más de 1.700 líneas y 78 pruebas pasando al 100%.
+- **Qué información contiene:** Descripción de la suite modularizada de **85 pruebas automatizadas** con Vitest y Supertest, Mutation Testing con Stryker y validación de la colección Bruno.
+- **Qué información ya tenemos:** 7 suites modulares en `tests/` con 85 pruebas pasando al 100% (HU38, HU39 y HU40).
 - **Qué información falta:** Pruebas de estrés y benchmarking con K6 [Fase futura].
 - **Qué documentar más adelante:** Integración de reportes de cobertura en SonarQube o Codecov.
 
 ---
 
-## 1. Estrategia de Testing
-El proyecto combina pruebas de integración automáticas de caja negra/gris con **Vitest + Supertest** y pruebas estructuradas de endpoints mediante **Bruno**.
+## 1. Estrategia de Testing y Arquitectura Modular (HU39)
+El proyecto aplica **Test-Driven Development (TDD)** combinando pruebas unitarias, pruebas de integración HTTP con **Vitest + Supertest**, **Mutation Testing con Stryker** (`stryker.config.json`) y pruebas estructuradas de contratos mediante **Bruno**.
 
-## 2. Cobertura de Pruebas en `tests/app.test.ts`
-La suite incluye **78 pruebas automatizadas** agrupadas temáticamente:
-- **Salud del Sistema:** Respuesta 200 de `GET /api/health`.
-- **Registro y Bcrypt:** Creación exitosa, cifrado Bcrypt, rechazo de contraseñas cortas y control de duplicados (409).
-- **Login y Rate Limit:** Validación por email/username, rechazo con 401, y bloqueo con 429 al exceder 5 intentos.
-- **Listas y Anti-IDOR:** Aislamiento total de recursos y bloqueo con 403 Forbidden ante intentos de modificación/borrado cruzado entre usuarios.
-- **Sanitización:** Rechazo de inyecciones SQL (`' OR 1=1 --`), NoSQL (`$gt`), caracteres nulos (`\0`) y polución de prototipos (`__proto__`).
-- **Máquina de Estados (HU24 y HU25):** Transiciones válidas y rechazo explícito con 400 ante transiciones prohibidas (`ELIMINADA ➔ BORRADOR`, etc.).
-- **Idempotencia (HU26):** Deduplicación ante múltiples envíos con la misma cabecera `Idempotency-Key`.
-- **Cierre de Sesión (HU27):** Revocación de refresh tokens y rechazo posterior en `/refresh`.
-- **Procesamiento Asíncrono y SSE (HU28):** Tarea pesada en Worker Thread y canal de streaming de eventos.
-- **Contenerización Docker (HU29):** Comprobación de existencia y sintaxis de `Dockerfile` y `docker-compose.yml`.
-- **Frontend Web (HU30 y HU36):** Existencia de archivos estáticos y respuesta 200 en `/app` con controles de cálculo y papelera.
-- **Colección Docente Bruno (HU31):** Presencia y validación de los 8 escenarios de cátedra en `bruno/Evaluacion-Docente/`.
-- **Gestión de Ítems y Cálculo de Gastos (HU32 y HU33):** Subtotales por ítem, sumatoria consolidada `totalAmount`, prorrateo exacto por persona `amountPerPerson`, validaciones numéricas y protección IDOR sobre ítems.
-- **Papelera de Reciclaje y Purga de 30 Días (HU34 y HU35):** Soft delete al invocar `DELETE`, exclusión de búsquedas, listado con días restantes en `/trash`, restauración con `POST /api/lists/:id/restore`, protección IDOR y purga definitiva de registros de más de 30 días.
-- **Colección Bruno de Ítems y Papelera (HU37):** Comprobación de archivos `.bru` en `bruno/Items-y-Gastos/` y `bruno/Papelera/`.
+Para garantizar la mantenibilidad y el principio de responsabilidad única, la suite se encuentra dividida en **7 módulos independientes** bajo `tests/` junto con un módulo de utilidades compartidas (`tests/helpers/test-setup.ts`):
+
+| Archivo de Prueba | Dominio / Responsabilidad | Pruebas |
+| :--- | :--- | :---: |
+| `tests/health-and-security.test.ts` | Healthcheck (`GET /api/health`), JWT, cabeceras HSTS (HU07), latencia `< 200 ms` y Rate Limiting (HU08). | 9 |
+| `tests/auth.test.ts` | Registro con Bcrypt, validación de formatos, login por email/username, renovación `/refresh` y revocación en `/logout` (HU27). | 10 |
+| `tests/lists.test.ts` | CRUD de listas, búsqueda paginada, máquina de estados (`BORRADOR ➔ CONFIRMADA ➔ ELIMINADA`), idempotencia (`Idempotency-Key`), anti-IDOR y Worker Thread + SSE (HU28). | 30 |
+| `tests/items.test.ts` | Participantes (`participantsCount`), alta/edición/baja de ítems, cálculo de `totalAmount` y `amountPerPerson`, y protección anti-IDOR (HU32 y HU33). | 6 |
+| `tests/trash.test.ts` | Papelera de reciclaje (*soft delete*), consulta con días restantes, restauración, anti-IDOR y purga física de expiradas (+30 días) (HU34 y HU35). | 4 |
+| `tests/unit.test.ts` | Pruebas unitarias directas de `ListService` y `SseService`, arquitectura modular (HU39), Docker (HU29), Render (HU21) y colecciones Bruno (HU20, HU31, HU37). | 22 |
+| `tests/frontend-ui.test.ts` | Verificación de modales oscuros sin `alert`/`prompt`/`confirm`, sistema de notificaciones Toast, buscador en vivo, gestión SSE y activos en `/app` (HU40). | 4 |
+
+---
+
+## 2. Ejecución Determinística sobre SQLite
+En `vitest.config.ts` se establece `fileParallelism: false` para que las suites modulares operen secuencialmente sobre la base de datos SQLite sin condiciones de carrera entre archivos, limpiando las tablas mediante `registerStandardTestHooks()` en `tests/helpers/test-setup.ts`.
 
 ## 3. Comandos de Ejecución
 ```bash
-# Ejecutar la suite completa de 78 pruebas
+# Ejecutar las 7 suites modulares (85 pruebas)
 npm test
 
-# Ejecutar con reporte de cobertura
+# Ejecutar con reporte de cobertura V8
 npm run test:coverage
 
 # Verificación de tipos estáticos
 npm run typecheck
 
-# Análisis de linter
+# Análisis de linter (0 errores)
 npm run lint
 ```
 
 ## 4. Métricas de Ejecución
-- **Total de pruebas:** 78 pasadas (0 fallidas).
-- **Tiempo de ejecución promedio:** ~6 a 8 segundos.
-- **Aislamiento:** Cada bloque de prueba limpia sus datos mediante `beforeAll` y `afterAll` en Prisma.
+- **Total de suites:** 7 pasadas (0 fallidas).
+- **Total de pruebas:** 85 pasadas (0 fallidas).
+- **Aislamiento:** Limpieza transaccional en `beforeAll` / `afterAll` y reseteo de ventanas de Rate Limiting en `beforeEach`.
