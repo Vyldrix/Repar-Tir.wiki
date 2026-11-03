@@ -9,7 +9,7 @@
 ---
 
 ## 1. Estado Actual
-- 🟢 **Estado:** **IMPLEMENTADO Y OPERATIVO**
+- 🟢 **Estado:** **IMPLEMENTADO, PULIDO Y OPERATIVO (HU30, HU36 y HU40)**
 - La interfaz web se encuentra alojada en la carpeta `frontend/` del repositorio y es servida de forma estática y desacoplada mediante la ruta `/app` (y `/`) de Express:
   - `frontend/index.html`: Estructura HTML5 semántica, contenedores de modales oscuros y Google Identity Services.
   - `frontend/styles.css`: Sistema de diseño moderno en modo oscuro (glassmorphism), pestañas con iluminación mutuamente excluyente y notificaciones flotantes (toasts).

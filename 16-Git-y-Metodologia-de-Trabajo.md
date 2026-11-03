@@ -13,7 +13,7 @@ El proyecto utiliza GitFlow adaptado por Historias de Usuario (HU):
 - `main`: Rama de producción estable.
 - `develop`: Rama de integración continua.
 - `developerLautaro` / `developerMayra`: Ramas de trabajo activas de los desarrolladores.
-- `feat/hu<Número>-<descripción>`: Ramas de características fusionadas mediante Pull Requests en orden secuencial.
+- `HU#<Número>-<descripción>` / `feat/hu<Número>-<descripción>`: Ramas de características desarrolladas mediante TDD y fusionadas mediante Pull Requests sin conflictos.
 
 ---
 

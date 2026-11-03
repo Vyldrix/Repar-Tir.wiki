@@ -76,6 +76,7 @@ repar-tir/
 ├── Dockerfile                         # Multi-stage build optimizado para producción
 ├── eslint.config.mjs                  # Configuración de ESLint con typescript-eslint
 ├── package.json                       # Metadatos, scripts y dependencias npm
+├── stryker.config.json                # Configuración de Mutation Testing
 ├── tsconfig.json                      # Configuración del compilador TypeScript
-└── vitest.config.ts                   # Configuración del framework Vitest
+└── vitest.config.ts                   # Configuración del framework Vitest (fileParallelism: false)
 ```
