@@ -1,52 +1,52 @@
 # 10. Frontend
 
 ## Metadatos de la Documentación
-- **Qué información contiene:** Arquitectura, interfaz gráfica, características visuales y directivas de consumo de la API de Repar-Tir.
-- **Qué información ya tenemos:** Implementación completa en la carpeta `frontend/` servida en `/app` vía Express (HU30 y HU36).
+- **Qué información contiene:** Arquitectura, interfaz gráfica, características visuales, integración con Google Identity Services y directivas de consumo de la API de Repar-Tir.
+- **Qué información ya tenemos:** Implementación completa en la carpeta `frontend/` servida en `/app` vía Express (HU30, HU36, HU40, HU41).
 - **Qué información falta:** Aplicación móvil en React Native o Flutter [Fase futura].
-- **Qué documentar más adelante:** PWA (Progressive Web App) y soporte offline.
+- **Qué documentar más adelante:** PWA (Progressive Web App) y sincronización offline.
 
 ---
 
 ## 1. Estado Actual
 - 🟢 **Estado:** **IMPLEMENTADO Y OPERATIVO**
 - La interfaz web se encuentra alojada en la carpeta `frontend/` del repositorio y es servida de forma estática y desacoplada mediante la ruta `/app` (y `/`) de Express:
-  - `frontend/index.html`: Estructura HTML5 semántica.
-  - `frontend/styles.css`: Sistema de diseño moderno en modo oscuro con variables CSS, animaciones y diseño responsivo.
-  - `frontend/app.js`: Lógica cliente en JavaScript nativo moderno (ES Modules) para consumo de API, streaming SSE y reactividad.
+  - `frontend/index.html`: Estructura HTML5 semántica, contenedores de modales oscuros y Google Identity Services.
+  - `frontend/styles.css`: Sistema de diseño moderno en modo oscuro (glassmorphism), pestañas con iluminación mutuamente excluyente y notificaciones flotantes (toasts).
+  - `frontend/app.js`: Lógica cliente en JavaScript nativo moderno para consumo de API REST y gRPC, Google Sign-In, streaming SSE y reactividad inmediata.
 
 ---
 
 ## 2. Características de la Interfaz Web
 
-### 🔐 1. Panel de Autenticación y Sesión
-- Alternador de pestañas para **Iniciar Sesión** o **Registrarse**.
-- Manejo seguro de credenciales: almacenamiento de `accessToken` y `refreshToken` en `localStorage`.
-- Botón de cierre de sesión con revocación explícita mediante `POST /api/auth/logout`.
+### 🔐 1. Panel de Autenticación Híbrida y Sesión (HU41)
+- **Pestañas Mutuamente Excluyentes:** Alternador visual entre **Iniciar Sesión** y **Registrarse**, asegurando que solo la pestaña activa mantenga el estilo resaltado.
+- **Inicio de Sesión con Google OAuth 2.0:** Integración nativa del botón oficial de **Google Identity Services** (`#googleGsiButtonContainer`). Obtiene el Client ID dinámicamente desde `/api/auth/google/config`, autentica al usuario y envía el `idToken` al endpoint `/api/auth/google` que procesa la verificación a través del microservicio gRPC.
+- **Almacenamiento Seguro:** Persistencia local de `accessToken`, `refreshToken` y perfil del usuario en `localStorage`.
+- **Cierre de Sesión:** Botón de logout con revocación en base de datos mediante `POST /api/auth/logout`.
 
-### ➕ 2. Creación con Reparto de Gastos e Idempotencia
-- Campo para definir el título de la lista/evento.
-- Campo numérico para **Cantidad de Personas a Repartir** (`participantsCount >= 1`).
-- Generador automático de claves `Idempotency-Key` para probar deduplicación operativa.
+### ➕ 2. Creación de Listas con Reparto de Gastos
+- Formulario de alta rápida con título y **Cantidad de Personas a Repartir** (`participantsCount >= 1`).
+- Generador automático de claves `Idempotency-Key` para evitar transacciones duplicadas.
+- Actualización reactiva instantánea: al crear una lista, la interfaz se refresca automáticamente sin necesidad de botones manuales de recarga.
 
-### 📊 3. Panel de Listas y Cuadro Financiero en Vivo
-- Tarjetas con títulos, estados (`BORRADOR`, `CONFIRMADA`, `ELIMINADA`) y botón de transición de estado.
-- **Cuadro financiero interactivo:**
-  - **Total Gastos:** Sumatoria automática en tiempo real de todos los ítems.
-  - **Personas:** Cantidad de participantes asignados.
-  - **Gasto por Persona:** Monto exacto calculado por participante destacado visualmente.
-- **Tabla de ítems subordinados:** Muestra cada ítem con su precio, cantidad y subtotal, con botón para eliminar ítem individual (`✖`).
-- **Formulario rápido de nuevo ítem:** Permite añadir ítems al instante dentro de cada tarjeta sin recargar la página.
+### 📊 3. Panel de Listas, Unidades Variables y Reparto Condicionado (HU40)
+- **Pestañas de Navegación Activa:** Conmutador estricto entre **Listas Activas** y **Papelera de Reciclaje**.
+- **Tarjetas Interactivas de Eventos:**
+  - Encabezado con estado (`BORRADOR`, `CONFIRMADA`, `ELIMINADA`), identificador y fecha.
+  - **Reparto Condicionado:** En estado `BORRADOR`, el indicador de gasto individual muestra `Pendiente (Confirmar para repartir)`. Una vez que el usuario presiona **"➔ Confirmar y Repartir"**, la lista pasa a `CONFIRMADA`, se activa el cálculo exacto del **Gasto por Persona** y se dispara la tarea pesada en el Worker Thread.
+- **Carga de Ítems con Cantidades Fraccionarias y Unidades:**
+  - Selector de unidades de medida: `u.` (unidades), `kg` (kilos), `g` (gramos), `L` (litros), `ml` (mililitros), `pack` (paquetes), `doc.` (docenas).
+  - Campo de cantidad con soporte decimal continuo (`step="any"`, ej. `1.5` kg, `250` g).
+  - Cálculo proporcional automático de subtotales (para gramos y mililitros se prorratea respecto al precio por kilo/litro).
+- **Acciones sobre Ítems:** Modal oscuro para edición de nombre, precio, cantidad y unidad, y eliminación individual con recálculo financiero en vivo.
 
-### 🗑️ 4. Pestaña de Papelera de Reciclaje (Soft Delete)
-- Pestañas superiores para alternar entre **📋 Listas Activas** y **🗑️ Papelera de Reciclaje** (con badge dinámico del total de elementos).
-- En cada elemento en papelera se visualiza:
-  - Fecha en que fue enviado a la papelera.
-  - Badge con la **cuenta regresiva de días restantes** antes de la purga definitiva (30 días).
-  - Resumen del total y costo por persona.
-  - Botón **"♻️ Restaurar Lista"** para devolverla a la vista activa en tiempo real.
-- Botón **"🧹 Purgar Expiradas (+30d)"** para ejecutar la depuración manual de listas antiguas.
+### 🗑️ 4. Papelera de Reciclaje, Retención de 30 Días y Vaciado Inmediato (HU40)
+- **Eliminación Unificada:** La acción de borrar una lista activa la traslada automáticamente a la papelera (soft delete) sin botones redundantes ni ambigüedades.
+- **Transparencia en Retención:** La vista de papelera informa claramente la política de retención automática de 30 días junto con una cuenta regresiva individual en cada tarjeta.
+- **Vaciado Inmediato Definitivo:** Botón **"🧹 Vaciar Papelera Ahora"** que ejecuta `DELETE /api/lists/trash/purge?days=0` para que el usuario pueda purgar toda su papelera al instante si lo desea.
+- **Borrado Permanente y Restauración:** Botón para restaurar la lista a estado activo `BORRADOR` y botón para destrucción física definitiva individual (`?permanent=true`). Si una lista es purgada o destruida, queda bloqueada de cualquier intento de restauración.
 
-### 📡 5. Consola y Monitor SSE en Tiempo Real
-- Monitor HTTP que registra las peticiones y códigos de estado retornados por la API.
-- Listener de Server-Sent Events (`EventSource`) que recibe las notificaciones de finalización de tareas pesadas del Worker Thread.
+### 🔔 5. Notificaciones Toast y Streaming SSE
+- **Notificaciones Toast Flotantes:** Carteles temporales no intrusivos en la esquina superior para confirmar operaciones (creación de listas, guardado de ítems, restauración, vaciado de papelera o errores).
+- **Consola HTTP y Eventos en Vivo:** Monitor visual que traza peticiones HTTP y eventos SSE (`list_processed`) emitidos por el Worker Thread tras confirmar una lista.

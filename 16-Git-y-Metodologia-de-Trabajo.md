@@ -1,8 +1,8 @@
 # 16. Git y Metodología de Trabajo
 
 ## Metadatos de la Documentación
-- **Qué información contiene:** Flujo de trabajo, convenciones de ramas y trazabilidad de las 38 Historias de Usuario (HU01 - HU38).
-- **Qué información ya tenemos:** Historial completo de commits y merges en el repositorio.
+- **Qué información contiene:** Flujo de trabajo, convenciones de ramas y trazabilidad de las 41 Historias de Usuario (HU01 - HU41).
+- **Qué información ya tenemos:** Historial completo de commits, merges y suites de prueba en el repositorio.
 - **Qué información falta:** Reglas de branch protection en GitHub Enterprise [Fase futura].
 - **Qué documentar más adelante:** Lanzamiento de versiones semánticas etiquetadas con git tags (`v1.0.0`).
 
@@ -17,7 +17,7 @@ El proyecto utiliza GitFlow adaptado por Historias de Usuario (HU):
 
 ---
 
-## 2. Matriz de Historias de Usuario (HU01 - HU38)
+## 2. Matriz de Historias de Usuario (HU01 - HU41)
 
 | Historia | Descripción | Estado |
 | :--- | :--- | :---: |
@@ -59,6 +59,9 @@ El proyecto utiliza GitFlow adaptado por Historias de Usuario (HU):
 | **HU36** | Frontend interactivo con carga de ítems, reparto en vivo y panel de papelera | 🟢 IMPLEMENTADO |
 | **HU37** | Colección Bruno para ítems, reparto de gastos y ciclo de papelera | 🟢 IMPLEMENTADO |
 | **HU38** | Suite completa de pruebas de integración para ítems y papelera | 🟢 IMPLEMENTADO |
+| **HU39** | Modularización de la suite de pruebas en 8 suites temáticas con 96 tests en Vitest | 🟢 IMPLEMENTADO |
+| **HU40** | Unidades de medida (`u.`, `kg`, `g`, `L`, `ml`, etc.), cantidades fraccionarias continuas, reparto condicionado a confirmación, vaciado manual inmediato y pulido UI/UX con toasts | 🟢 IMPLEMENTADO |
+| **HU41** | Autenticación federada con Google OAuth 2.0 desacoplada vía microservicio gRPC (puerto 50051), Google Identity Services y auto-vinculación de cuentas | 🟢 IMPLEMENTADO |
 
 ---
 

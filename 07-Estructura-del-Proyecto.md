@@ -1,10 +1,10 @@
 # 07. Estructura del Proyecto
 
 ## Metadatos de la Documentación
-- **Qué información contiene:** Árbol de archivos y descripción de responsabilidades tras la integración de las 38 historias de usuario.
-- **Qué información ya tenemos:** Repositorio local sincronizado y compilado.
-- **Qué información falta:** Directorios para microservicios adicionales [Fase futura].
-- **Qué documentar más adelante:** Estructura de despliegue en Kubernetes si aplica.
+- **Qué información contiene:** Árbol de archivos y descripción de responsabilidades tras la integración de las 41 historias de usuario (HU01 a HU41).
+- **Qué información ya tenemos:** Repositorio local sincronizado, compilado y testeado con 96 pruebas modulares.
+- **Qué información falta:** Directorios para microservicios adicionales en contenedores independientes [Fase futura].
+- **Qué documentar más adelante:** Estructura de despliegue en Kubernetes o Terraform.
 
 ---
 
@@ -15,30 +15,32 @@ repar-tir/
 ├── .github/
 │   └── workflows/
 │       └── ci.yml                     # Pipeline automatizado de GitHub Actions (Node 20 y 22)
-├── bruno/                             # Colección oficial de endpoints de Bruno (HU20, HU31, HU37)
-│   ├── Autenticacion/                 # Requests de registro, login y logout
+├── bruno/                             # Colección oficial de endpoints de Bruno (HU20, HU31, HU37, HU40, HU41)
+│   ├── Autenticacion/                 # Requests de registro, login, refresh, logout y Google OAuth
 │   ├── environments/                  # Entornos Local y Production
-│   ├── Evaluacion-Docente/            # 8 escenarios de prueba exigidos por la cátedra (HU31)
+│   ├── Evaluacion-Docente/            # Escenarios de prueba de cátedra
 │   ├── Health/                        # Request de health check
-│   ├── Items-y-Gastos/                # Requests CRUD de ítems y cálculo de gastos (HU37)
-│   ├── Listas/                        # Requests CRUD de listas, búsqueda y estados
-│   ├── Papelera/                      # Requests de papelera, soft delete, restore y purga (HU37)
+│   ├── Items-y-Gastos/                # Requests CRUD de ítems, cantidades fraccionarias y cálculo de gastos
+│   ├── Listas/                        # Requests CRUD de listas, búsqueda, idempotencia y estados
+│   ├── Papelera/                      # Requests de papelera, soft delete, restore, vaciado inmediato y purga
 │   └── bruno.json                     # Metadatos del manifiesto de la colección
-├── frontend/                          # Interfaz Web de usuario (HU30 y HU36)
-│   ├── app.js                         # Lógica interactiva cliente, SSE y consumo de API
-│   ├── index.html                     # Estructura del panel de control y papelera
-│   └── styles.css                     # Estilos visuales responsivos y cuadro de cálculo
+├── frontend/                          # Interfaz Web de usuario (HU30, HU36, HU40, HU41)
+│   ├── app.js                         # Lógica interactiva cliente, Google Identity Services, SSE y toasts
+│   ├── index.html                     # Estructura del panel de control, selector de unidades y papelera
+│   └── styles.css                     # Estilos glassmorphism, estados activos de pestañas y modales oscuros
 ├── prisma/
-│   ├── migrations/                    # Historial de migraciones SQL (init, status, idempotency, items)
-│   └── schema.prisma                  # Esquema relacional Prisma (User, List, ListItem)
+│   ├── migrations/                    # Historial de migraciones SQL
+│   └── schema.prisma                  # Esquema relacional Prisma (User con googleId, List, ListItem con Float y unit)
 ├── src/
 │   ├── controllers/
-│   │   ├── auth.controller.ts         # Registro, login, refresh, logout y revocación
-│   │   └── list.controller.ts         # Endpoints de listas, ítems, papelera y SSE
+│   │   ├── auth.controller.ts         # Registro, login, refresh, logout, revocación y Google OAuth
+│   │   └── list.controller.ts         # Endpoints de listas, ítems, papelera, vaciado y SSE
 │   ├── dtos/
-│   │   ├── auth.dto.ts                # DTOs de autenticación
-│   │   ├── item.dto.ts                # DTOs de ítems individuales (HU32)
+│   │   ├── auth.dto.ts                # DTOs de autenticación y Google OAuth
+│   │   ├── item.dto.ts                # DTOs de ítems con quantity decimal y unit
 │   │   └── list.dto.ts                # DTOs de listas con cálculo de gastos y papelera
+│   ├── grpc/
+│   │   └── auth.grpc.ts               # Servidor y cliente gRPC para verificación OAuth2 con Google (HU41)
 │   ├── lib/
 │   │   └── prisma.ts                  # Singleton de PrismaClient
 │   ├── middlewares/
@@ -47,22 +49,31 @@ repar-tir/
 │   │   ├── rate-limit.middleware.ts   # Rate limit global y rate limit de login
 │   │   └── sanitization.middleware.ts # Prevención SQLi, NoSQLi, XSS, Prototype Pollution
 │   ├── models/
-│   │   ├── list-item.model.ts         # Modelo DAO para la tabla list_items (HU33)
-│   │   ├── list.model.ts              # Modelo DAO para lists con soft delete y búsqueda
-│   │   └── user.model.ts              # Modelo DAO para usuarios y hash Bcrypt
+│   │   ├── list-item.model.ts         # Modelo DAO para la tabla list_items (cantidades Float y unit)
+│   │   ├── list.model.ts              # Modelo DAO para lists con soft delete, borrado permanente y búsqueda
+│   │   └── user.model.ts              # Modelo DAO para usuarios, hash Bcrypt y cuentas Google
+│   ├── proto/
+│   │   └── auth.proto                 # Definición del contrato Protocol Buffers para gRPC AuthService (HU41)
 │   ├── routes/
-│   │   ├── auth.routes.ts             # Rutas /api/auth
-│   │   └── list.routes.ts             # Rutas /api/lists (CRUD, ítems, papelera, SSE)
+│   │   ├── auth.routes.ts             # Rutas /api/auth (Login, Registro, Google OAuth, Refresh, Logout)
+│   │   └── list.routes.ts             # Rutas /api/lists (CRUD, ítems, papelera, vaciado, eventos SSE)
 │   ├── services/
-│   │   ├── list.service.ts            # Lógica nuclear: gastos, papelera, idempotencia y estados
+│   │   ├── list.service.ts            # Lógica nuclear: gastos proporcionales, papelera, idempotencia y estados
 │   │   └── sse.service.ts             # Worker Thread asíncrono y streaming de eventos SSE
-│   ├── app.ts                         # Configuración central de Express y servicio de /app
-│   └── index.ts                       # Punto de arranque y tarea programada de purga de papelera
-├── tests/
-│   └── app.test.ts                    # Suite de 78 pruebas automatizadas de integración
-├── .env.example                       # Plantilla de variables de entorno
-├── docker-compose.yml                 # Orquestación de contenedores y volúmenes persistentes (HU29)
-├── Dockerfile                         # Multi-stage build optimizado para producción (HU29)
+│   ├── app.ts                         # Configuración central de Express, API Gateway y servicio de /app
+│   └── index.ts                       # Punto de arranque, microservicio gRPC (50051) y cron de purga
+├── tests/                             # Suite modularizada de 96 pruebas automatizadas (HU39)
+│   ├── auth.test.ts                   # Pruebas de registro, login, refresh, logout y tokens (10 tests)
+│   ├── frontend-ui.test.ts            # Pruebas de servicio estático y headers de frontend (4 tests)
+│   ├── grpc-auth.test.ts              # Pruebas de gRPC AuthService y Google OAuth (9 tests)
+│   ├── health-and-security.test.ts    # Pruebas de /health, CORS, Rate Limit, Sanitización e IDOR (9 tests)
+│   ├── items.test.ts                  # Pruebas de CRUD de ítems, unidades y decimales (7 tests)
+│   ├── lists.test.ts                  # Pruebas de CRUD de listas, búsqueda, paginación e idempotencia (30 tests)
+│   ├── trash.test.ts                  # Pruebas de papelera, soft delete, vaciado y restauración (5 tests)
+│   └── unit.test.ts                   # Pruebas unitarias de modelos, DTOs y validaciones (22 tests)
+├── .env.example                       # Plantilla de variables de entorno (incluye GOOGLE_CLIENT_ID y GRPC_PORT)
+├── docker-compose.yml                 # Orquestación de contenedores y volúmenes persistentes
+├── Dockerfile                         # Multi-stage build optimizado para producción
 ├── eslint.config.mjs                  # Configuración de ESLint con typescript-eslint
 ├── package.json                       # Metadatos, scripts y dependencias npm
 ├── tsconfig.json                      # Configuración del compilador TypeScript

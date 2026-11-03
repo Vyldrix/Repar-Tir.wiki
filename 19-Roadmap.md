@@ -1,10 +1,10 @@
 # 19. Roadmap del Proyecto
 
 ## Metadatos de la Documentación
-- **Qué información contiene:** Estado consolidado de todas las historias de usuario y fases planificadas.
-- **Qué información ya tenemos:** Totalidad de las 38 Historias de Usuario (HU01 a HU38) fusionadas en el código base.
+- **Qué información contiene:** Estado consolidado de todas las historias de usuario (HU01 a HU41) y fases planificadas.
+- **Qué información ya tenemos:** Totalidad de las 41 Historias de Usuario fusionadas e integradas en el código base con 96 pruebas superadas.
 - **Qué información falta:** Cronograma de versiones móviles nativas [Fase futura].
-- **Qué documentar más adelante:** Versiones productivas taggeadas (`v1.0.0`).
+- **Qué documentar más adelante:** Versiones productivas etiquetadas (`v1.0.0`).
 
 ---
 
@@ -45,7 +45,15 @@
 | | Purga automática periódica tras 30 días de retención en papelera (HU35) | 🟢 IMPLEMENTADO |
 | | Actualización del frontend con cuadro de cálculo en vivo y panel de papelera (HU36) | 🟢 IMPLEMENTADO |
 | | Colección Bruno para ítems, cálculo de gastos y ciclo de papelera (HU37) | 🟢 IMPLEMENTADO |
-| | Suite completa de 78 pruebas de integración automatizadas en Vitest (HU38) | 🟢 IMPLEMENTADO |
-| **Fase 5: Escalabilidad Futura** | Migración del motor de base de datos a PostgreSQL en la nube | 🔵 PLANIFICADO |
+| | Suite completa de pruebas de integración para ítems y papelera (HU38) | 🟢 IMPLEMENTADO |
+| **Fase 5: Testing Modular, UX y gRPC** | Modularización completa de la suite de pruebas en 8 suites con 96 tests (HU39) | 🟢 IMPLEMENTADO |
+| | Cantidades decimales continuas (`Float`) y unidades de medida (`kg`, `g`, `L`, etc.) (HU40) | 🟢 IMPLEMENTADO |
+| | Reparto de gasto condicionado a confirmación de lista (HU40) | 🟢 IMPLEMENTADO |
+| | Vaciado manual inmediato de papelera (`days=0`) y borrado permanente (HU40) | 🟢 IMPLEMENTADO |
+| | Pulido de Frontend con toasts reactivos y pestañas mutuamente excluyentes (HU40) | 🟢 IMPLEMENTADO |
+| | Microservicio gRPC de autenticación en puerto 50051 y contrato protobuf (HU41) | 🟢 IMPLEMENTADO |
+| | Google OAuth 2.0 en frontend, GIS button y auto-vinculación de cuentas (HU41) | 🟢 IMPLEMENTADO |
+| **Fase 6: Escalabilidad Futura** | Migración del motor de base de datos a PostgreSQL en la nube | 🔵 PLANIFICADO |
 | | Almacén de sesiones y rate limiting distribuido con Redis | 🔵 PLANIFICADO |
 | | Aplicación móvil nativa multiplataforma (React Native / Flutter) | 🔵 PLANIFICADO |
+| | Integración con pasarelas de pago y billeteras digitales | 🔵 PLANIFICADO |

@@ -1,8 +1,8 @@
 # 17. Decisiones Técnicas (ADR)
 
 ## Metadatos de la Documentación
-- **Qué información contiene:** Registro formal de decisiones de arquitectura y diseño (ADRs) fundamentadas en el código fuente.
-- **Qué información ya tenemos:** Evidencias técnicas en `package.json`, esquemas de base de datos, configuraciones y código fuente.
+- **Qué información contiene:** Registro formal de decisiones de arquitectura y diseño (ADRs) fundamentadas en el código fuente del proyecto tras las 41 historias de usuario.
+- **Qué información ya tenemos:** Evidencias técnicas en `package.json`, esquemas de base de datos, configuraciones, contratos gRPC y código fuente.
 - **Qué información falta:** Decisiones de escalamiento en la nube [Fase futura].
 - **Qué documentar más adelante:** Adopción de base de datos PostgreSQL y caché Redis.
 
@@ -57,3 +57,23 @@
 - **Estado:** 🟢 Aceptado.
 - **Contexto:** Evitar pérdida accidental e irrecuperable de datos al pulsar eliminar.
 - **Decisión:** Agregar `deletedAt: DateTime?` al modelo `List`. Al eliminar, la lista se marca temporalmente sin destruirse (soft delete). Las listas en papelera se excluyen de búsquedas activas, pueden restaurarse con `POST /api/lists/:id/restore` y son purgadas de forma definitiva tras 30 días mediante un proceso automático periódico.
+
+### ADR-11: Modularización de Suites de Testing en Vitest (HU39)
+- **Estado:** 🟢 Aceptado.
+- **Contexto:** El archivo monolítico de pruebas `tests/app.test.ts` acumulaba más de 1.700 líneas de código, complicando la depuración individual, aumentando la lentitud al ejecutar pruebas aisladas y dificultando el trabajo en paralelo.
+- **Decisión:** Descomponer la suite de integración en 8 suites modulares temáticas (`health-and-security`, `auth`, `lists`, `items`, `trash`, `grpc-auth`, `unit` y `frontend-ui`), alcanzando 96 pruebas automatizadas con tiempos de respuesta independientes de pocos segundos.
+
+### ADR-12: Unidades de Medida Variables y Cantidades Decimales Continuas (HU40)
+- **Estado:** 🟢 Aceptado.
+- **Contexto:** En el registro de compras para eventos (asados, viajes), los productos habitualmente se compran en fracciones de peso o volumen (ej. 1.5 kg de asado, 250 g de fiambre, 1.5 L de gaseosa). El modelo previo solo admitía cantidades enteras (`Int`).
+- **Decisión:** Migrar `ListItem.quantity` a `Float` e incorporar el campo `unit` con las unidades estándar `u.`, `kg`, `g`, `L`, `ml`, `pack` y `doc.`. Para unidades menores (`g` y `ml`), implementar fórmula proporcional de subtotal: $precio \times (cantidad / 1000)$.
+
+### ADR-13: Reparto de Gastos Condicionado a Confirmación y Vaciado Inmediato de Papelera (HU40)
+- **Estado:** 🟢 Aceptado.
+- **Contexto:** Mostrar un reparto de gasto por persona cuando la lista se encuentra aún en edición borrador generaba confusión en los usuarios. Además, la interfaz presentaba botones de recarga redundantes y no existía la opción de limpiar la papelera antes de los 30 días.
+- **Decisión:** Mostrar "Pendiente" en el gasto por persona hasta que la lista transicione explícitamente a `CONFIRMADA` ("Confirmar y Repartir"). Unificar el botón de eliminación enviando directamente a la papelera, remover botones manuales de refresco dotando al frontend de actualización reactiva con toasts, e incorporar el endpoint `DELETE /api/lists/trash/purge?days=0` para vaciado manual inmediato y `?permanent=true` para eliminación física individual.
+
+### ADR-14: Desacoplamiento de Autenticación Federada con Google OAuth 2.0 mediante gRPC (HU41)
+- **Estado:** 🟢 Aceptado.
+- **Contexto:** Permitir el inicio de sesión y registro rápido con cuentas de Google mediante Google Identity Services, desacoplando la validación de tokens y el aprovisionamiento de cuentas del API Gateway central para sentar las bases de una arquitectura de microservicios de identidad.
+- **Decisión:** Implementar un servicio gRPC en `src/grpc/auth.grpc.ts` basado en el contrato Protocol Buffers `src/proto/auth.proto` (puerto `50051`). El servidor Express invoca al microservicio vía RPC sobre HTTP/2. El servicio valida el token ID mediante `google-auth-library` e implementa auto-vinculación por email si la cuenta ya existía previamente en el sistema.

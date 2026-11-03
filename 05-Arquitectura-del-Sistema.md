@@ -1,23 +1,23 @@
 # 05. Arquitectura del Sistema
 
 ## Metadatos de la Documentación
-- **Qué información contiene:** Diagrama arquitectónico en capas actualizado con capa de servicios, worker threads, Server-Sent Events (SSE), interfaz web y flujo de datos.
-- **Qué información ya tenemos:** Código desacoplado en `src/services/`, `src/controllers/`, `src/models/` y `frontend/`.
-- **Qué información falta:** Arquitectura de microservicios o réplicas distribuidas [Fase futura].
+- **Qué información contiene:** Diagrama arquitectónico en capas actualizado con microservicio gRPC de autenticación, capa de servicios, worker threads, Server-Sent Events (SSE), interfaz web y persistencia relacional.
+- **Qué información ya tenemos:** Código desacoplado en `src/grpc/`, `src/proto/`, `src/services/`, `src/controllers/`, `src/models/` y `frontend/`.
+- **Qué información falta:** Arquitectura de microservicios distribuida multi-nodo [Fase futura].
 - **Qué documentar más adelante:** Despliegue con balanceador de carga Nginx o Envoy.
 
 ---
 
-## 1. Diagrama de Arquitectura Multicapa
+## 1. Diagrama de Arquitectura Multicapa y Microservicio gRPC
 
 ```mermaid
 flowchart TD
-    Client["Cliente (Navegador /app / Bruno / Vitest)"] --> App["src/app.ts (Express 5)"]
+    Client["Cliente (Navegador /app / Google GSI / Bruno / Vitest)"] --> App["src/app.ts (Express 5 API Gateway)"]
 
     subgraph StaticFrontend ["Capa Web Estática (/app)"]
         HTML["frontend/index.html"]
-        CSS["frontend/styles.css"]
-        JS["frontend/app.js (Cliente SSE & Fetch)"]
+        CSS["frontend/styles.css (Glassmorphism & Toasts)"]
+        JS["frontend/app.js (Cliente SSE, Fetch & Google GIS)"]
     end
     App -.-> StaticFrontend
 
@@ -32,7 +32,7 @@ flowchart TD
 
     subgraph Routing ["Capa de Rutas"]
         HealthRoute["/api/health"]
-        AuthRoute["/api/auth (Login con Rate Limiter dedicado)"]
+        AuthRoute["/api/auth (Login, Register & Google OAuth)"]
         RefreshRoute["/refresh, /logout, /revoke"]
         ListRoute["/api/lists (CRUD, Ítems, Papelera, SSE)"]
     end
@@ -55,8 +55,18 @@ flowchart TD
     RefreshRoute --> AuthController
     RequireRole --> ListController
 
+    subgraph MicroserviceGRPC ["Microservicio gRPC de Autenticación (Puerto 50051)"]
+        GRPCServer["src/grpc/auth.grpc.ts (AuthService)"]
+        ProtoContract["src/proto/auth.proto"]
+        GoogleVerifier["google-auth-library (OAuth2Client)"]
+        GRPCServer -.-> ProtoContract
+        GRPCServer --> GoogleVerifier
+    end
+
+    AuthController -.->|"gRPC Client (RPC VerifyGoogleToken)"| GRPCServer
+
     subgraph Services ["Capa de Lógica de Negocio (Servicios)"]
-        ListService["ListService (Idempotencia, Cálculos, Papelera, Máquina de Estados)"]
+        ListService["ListService (Idempotencia, Cálculos, Unidades, Papelera, Máquina de Estados)"]
         SseService["SseService (Worker Thread & Event Stream)"]
     end
 
@@ -64,14 +74,15 @@ flowchart TD
     ListController --> SseService
 
     subgraph Models ["Capa de Modelos y Dominio"]
-        UserModel["UserModel (Bcrypt, Salt Rounds 10)"]
+        UserModel["UserModel (Bcrypt, Salt Rounds 10, Google Accounts)"]
         ListModel["ListModel (Listas, Soft Delete y Búsqueda)"]
-        ListItemModel["ListItemModel (Ítems, Cantidades y Precios)"]
+        ListItemModel["ListItemModel (Ítems, Cantidades Float y Unidades)"]
         TokenStore["RefreshTokenStore (Tokens Activos/Revocados)"]
     end
 
     AuthController --> UserModel
     AuthController --> TokenStore
+    GRPCServer --> UserModel
     ListService --> ListModel
     ListService --> ListItemModel
 
@@ -86,15 +97,33 @@ flowchart TD
     PrismaClient --> SQLite
 ```
 
-## 2. Responsabilidades por Capa
-- **Interfaz Web Frontend (`frontend/`):** Provee la interfaz gráfica servida en `/app` para registrarse, iniciar sesión, crear listas con participantes, agregar ítems con cálculo en vivo, gestionar la máquina de estados y operar la papelera de reciclaje con restauración.
-- **Seguridad Perimetral:** Valida orígenes cruzados (CORS), sanea y neutraliza vectores de inyección (SQL, NoSQL, XSS, prototype pollution) y aplica rate limiting multicapa antes de que el tráfico alcance la lógica interna.
-- **Rutas y Autorización:** Mapea verbos HTTP y valida credenciales JWT mediante `requireAuth` y roles con `requireRole`.
-- **Controladores (`ListController`, `AuthController`):** Desacoplados de la persistencia directa; reciben peticiones HTTP, extraen parámetros y delegan la ejecución en la capa de servicios.
-- **Capa de Servicios (`ListService`, `SseService`):** Contiene la lógica nuclear:
-  - Deduplicación e idempotencia mediante `Idempotency-Key`.
-  - Cálculos matemáticos de subtotales, totales y costo por participante.
-  - Gestión de papelera de reciclaje (soft delete), validación de retención de 30 días, restauración y purga física.
+## 2. Responsabilidades por Capa y Componente
+
+### 🌐 Interfaz Web Frontend (`frontend/`)
+- Servida directamente en la ruta `/app` mediante middleware estático de Express.
+- Componentes modulares de interfaz: pestañas activas mutuamente excluyentes (login/register y activas/papelera), selector dinámico de unidades de medida (`u.`, `kg`, `g`, `L`, `ml`, `pack`, `doc.`), modales emergentes oscuros, toasts flotantes de confirmación y botón de inicio con Google Identity Services (`#googleGsiButtonContainer`).
+
+### 🛡️ Seguridad Perimetral
+- **CORS Whitelist:** Admite orígenes autorizados o peticiones del mismo origen.
+- **Sanitización profunda:** Inspecciona recursivamente parámetros de ruta, query y cuerpo para neutralizar SQLi, NoSQLi (`$gt`, `$ne`), caracteres nulos (`\0`), XSS y prototype pollution (`__proto__`).
+- **Rate Limiting Multicapa:** Límite global por IP (100 req/min) y límite estricto de fuerza bruta sobre el login tradicional (5 intentos/15 min).
+
+### ⚡ Microservicio gRPC de Autenticación (`src/grpc/auth.grpc.ts`)
+- Desacoplamiento de la federación de identidades mediante RPC sobre HTTP/2 utilizando `@grpc/grpc-js` y `@grpc/proto-loader`.
+- Contrato formal definido en `src/proto/auth.proto` con el servicio `AuthService` y el método `VerifyGoogleToken`.
+- Verifica criptográficamente el token ID recibido desde el cliente utilizando `OAuth2Client` de `google-auth-library` contra el Client ID configurado en variables de entorno.
+- Delega en `UserModel.findOrCreateByGoogle` para resolver la creación automática o vinculación transparente por correo electrónico.
+
+### 💼 Capa de Servicios (`ListService`, `SseService`)
+- **`ListService`:**
+  - Idempotencia estricta mediante cabecera `Idempotency-Key`.
+  - Soporte de cantidades decimales fraccionarias (`Float`) y unidades de medida.
+  - Fórmulas de cálculo proporcional para gramos y mililitros ($precio \times cantidad / 1000$).
+  - Reparto condicionado al estado `CONFIRMADA`.
+  - Gestión integral de papelera: envío directo a papelera, vaciado inmediato (`days=0`), borrado permanente selectivo y restauración con bloqueo tras purga.
   - Máquina de estados finita (`BORRADOR ➔ CONFIRMADA ➔ ELIMINADA`).
-  - Ejecución de tareas pesadas en segundo plano con Worker Threads y canal Server-Sent Events.
-- **Modelos y Persistencia:** Modelos DAO (`ListModel`, `ListItemModel`, `UserModel`) que encapsulan consultas sobre Prisma ORM hacia SQLite con borrado en cascada e índices secundarios.
+- **`SseService`:** Ejecuta tareas pesadas de balanceo en Worker Threads asíncronos (`worker_threads`) y emite el progreso en tiempo real a través de Server-Sent Events.
+
+### 🗄️ Capa de Modelos y Persistencia
+- Patrón DAO desacoplado (`UserModel`, `ListModel`, `ListItemModel`, `RefreshTokenStore`).
+- Instancia única de `PrismaClient` conectada a SQLite (`prisma/dev.db`), garantizando integridad referencial con borrado en cascada e índices secundarios (`userId`, `listId`, `googleId`).

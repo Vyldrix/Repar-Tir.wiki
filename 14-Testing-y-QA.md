@@ -1,50 +1,54 @@
 # 14. Testing y Control de Calidad (QA)
 
 ## Metadatos de la Documentación
-- **Qué información contiene:** Descripción de la suite de 78 pruebas automatizadas de integración con Vitest y Supertest, cobertura y validación de la colección Bruno.
-- **Qué información ya tenemos:** Archivo `tests/app.test.ts` con más de 1.700 líneas y 78 pruebas pasando al 100%.
+- **Qué información contiene:** Descripción de la suite modularizada de 96 pruebas automatizadas de integración y unitarias con Vitest y Supertest, cobertura y validación de la colección Bruno.
+- **Qué información ya tenemos:** Carpeta `tests/` con 8 suites temáticas y 96 pruebas pasando al 100%.
 - **Qué información falta:** Pruebas de estrés y benchmarking con K6 [Fase futura].
 - **Qué documentar más adelante:** Integración de reportes de cobertura en SonarQube o Codecov.
 
 ---
 
-## 1. Estrategia de Testing
-El proyecto combina pruebas de integración automáticas de caja negra/gris con **Vitest + Supertest** y pruebas estructuradas de endpoints mediante **Bruno**.
+## 1. Estrategia de Testing y Arquitectura Modular (HU39)
+El proyecto implementa una estrategia de aseguramiento de calidad basada en pruebas unitarias y de integración desacopladas en **8 suites modulares** ejecutadas con **Vitest + Supertest**, complementadas con colecciones de prueba en **Bruno** y verificación de contratos RPC.
 
-## 2. Cobertura de Pruebas en `tests/app.test.ts`
-La suite incluye **78 pruebas automatizadas** agrupadas temáticamente:
-- **Salud del Sistema:** Respuesta 200 de `GET /api/health`.
-- **Registro y Bcrypt:** Creación exitosa, cifrado Bcrypt, rechazo de contraseñas cortas y control de duplicados (409).
-- **Login y Rate Limit:** Validación por email/username, rechazo con 401, y bloqueo con 429 al exceder 5 intentos.
-- **Listas y Anti-IDOR:** Aislamiento total de recursos y bloqueo con 403 Forbidden ante intentos de modificación/borrado cruzado entre usuarios.
-- **Sanitización:** Rechazo de inyecciones SQL (`' OR 1=1 --`), NoSQL (`$gt`), caracteres nulos (`\0`) y polución de prototipos (`__proto__`).
-- **Máquina de Estados (HU24 y HU25):** Transiciones válidas y rechazo explícito con 400 ante transiciones prohibidas (`ELIMINADA ➔ BORRADOR`, etc.).
-- **Idempotencia (HU26):** Deduplicación ante múltiples envíos con la misma cabecera `Idempotency-Key`.
-- **Cierre de Sesión (HU27):** Revocación de refresh tokens y rechazo posterior en `/refresh`.
-- **Procesamiento Asíncrono y SSE (HU28):** Tarea pesada en Worker Thread y canal de streaming de eventos.
-- **Contenerización Docker (HU29):** Comprobación de existencia y sintaxis de `Dockerfile` y `docker-compose.yml`.
-- **Frontend Web (HU30 y HU36):** Existencia de archivos estáticos y respuesta 200 en `/app` con controles de cálculo y papelera.
-- **Colección Docente Bruno (HU31):** Presencia y validación de los 8 escenarios de cátedra en `bruno/Evaluacion-Docente/`.
-- **Gestión de Ítems y Cálculo de Gastos (HU32 y HU33):** Subtotales por ítem, sumatoria consolidada `totalAmount`, prorrateo exacto por persona `amountPerPerson`, validaciones numéricas y protección IDOR sobre ítems.
-- **Papelera de Reciclaje y Purga de 30 Días (HU34 y HU35):** Soft delete al invocar `DELETE`, exclusión de búsquedas, listado con días restantes en `/trash`, restauración con `POST /api/lists/:id/restore`, protección IDOR y purga definitiva de registros de más de 30 días.
-- **Colección Bruno de Ítems y Papelera (HU37):** Comprobación de archivos `.bru` en `bruno/Items-y-Gastos/` y `bruno/Papelera/`.
+## 2. Inventario de Suites Modulares (`tests/`)
+
+La suite completa totaliza **96 pruebas automatizadas** organizadas de forma limpia y mantenible:
+
+| Suite de Test | Archivo | Cantidad | Alcance y Cobertura |
+| :--- | :--- | :---: | :--- |
+| **Salud y Seguridad** | `tests/health-and-security.test.ts` | 9 | `GET /api/health`, cabeceras de seguridad HSTS, CORS con whitelist, Rate Limiting global y por usuario, sanitización contra inyecciones SQLi, NoSQLi, XSS y Null Bytes. |
+| **Autenticación Tradicional** | `tests/auth.test.ts` | 10 | Registro con Bcrypt (10 salt rounds), duplicados (409), login con email/username, Access Tokens (1h), Refresh Tokens (7d), endpoint `/refresh`, logout y revocación. |
+| **Gestión de Listas** | `tests/lists.test.ts` | 30 | CRUD de listas, búsqueda textual, paginación (`page`, `limit`), aislamiento IDOR (403), idempotencia con `Idempotency-Key`, máquina de estados (`BORRADOR` ➔ `CONFIRMADA`), streaming SSE y worker threads. |
+| **Ítems y Unidades** | `tests/items.test.ts` | 7 | Alta, edición y eliminación de ítems, cantidades fraccionarias (`quantity: Float`), unidades (`u.`, `kg`, `g`, `L`, `ml`, `pack`, `doc.`), prorrateo proporcional para gramos/mililitros y mitigación IDOR. |
+| **Papelera y Purga** | `tests/trash.test.ts` | 5 | Envío a papelera (soft delete con `deletedAt`), listado con cuenta regresiva de 30 días, vaciado manual inmediato (`days=0`), borrado permanente individual y restauración activa. |
+| **gRPC & Google OAuth** | `tests/grpc-auth.test.ts` | 9 | Servidor gRPC `AuthService` (puerto 50051), contrato `src/proto/auth.proto`, endpoint `POST /api/auth/google`, validación de tokens de Google, auto-link por email y `GET /api/auth/google/config`. |
+| **Pruebas Unitarias** | `tests/unit.test.ts` | 22 | Métodos de modelos (`UserModel`, `ListModel`, `ListItemModel`), validaciones matemáticas de fórmulas de prorrateo, estados de token y DTOs de dominio. |
+| **Frontend UI** | `tests/frontend-ui.test.ts` | 4 | Disponibilidad estática de `/app`, existencia de `index.html`, `styles.css` y `app.js`, headers CSP compatibles y contenedor de Google Identity Services. |
+
+**Total de Pruebas:** **96 tests pasando al 100% (0 fallidos)**.
 
 ## 3. Comandos de Ejecución
+
 ```bash
-# Ejecutar la suite completa de 78 pruebas
+# Ejecutar la suite modular completa de 96 pruebas
 npm test
 
-# Ejecutar con reporte de cobertura
+# Ejecutar con reporte de cobertura V8
 npm run test:coverage
 
-# Verificación de tipos estáticos
+# Ejecutar en modo interactivo continuo
+npm run test:watch
+
+# Verificación de tipos estáticos con TypeScript
 npm run typecheck
 
-# Análisis de linter
+# Análisis estático de linter
 npm run lint
 ```
 
 ## 4. Métricas de Ejecución
-- **Total de pruebas:** 78 pasadas (0 fallidas).
-- **Tiempo de ejecución promedio:** ~6 a 8 segundos.
-- **Aislamiento:** Cada bloque de prueba limpia sus datos mediante `beforeAll` y `afterAll` en Prisma.
+- **Total de pruebas:** 96 pasadas en 8 suites de test.
+- **Tiempo de ejecución promedio:** ~4 a 6 segundos.
+- **Aislamiento y Limpieza:** Cada suite limpia sus registros creados mediante `beforeAll` y `afterAll` utilizando transacciones directas en Prisma Client.
+- **Integración Continua:** Validado en dos versiones LTS de Node.js (20.x y 22.x) mediante GitHub Actions.

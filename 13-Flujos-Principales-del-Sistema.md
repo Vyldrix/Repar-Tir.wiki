@@ -1,14 +1,49 @@
 # 13. Flujos Principales del Sistema
 
 ## Metadatos de la Documentación
-- **Qué información contiene:** Diagramas de secuencia Mermaid actualizados con los flujos de autenticación, IDOR, cálculo de gastos y ciclo de papelera con retención de 30 días.
-- **Qué información ya tenemos:** Controladores, servicios, modelos y endpoints en funcionamiento.
+- **Qué información contiene:** Diagramas de secuencia Mermaid actualizados con autenticación clásica, Google OAuth 2.0 vía gRPC, mitigación IDOR, cálculo proporcional con unidades y ciclo de papelera con vaciado inmediato.
+- **Qué información ya tenemos:** Controladores, microservicio gRPC, servicios, modelos y endpoints en funcionamiento.
 - **Qué información falta:** Flujos de recuperación de contraseñas por correo [Fase futura].
 - **Qué documentar más adelante:** Flujos de conciliación bancaria si se integra pagos.
 
 ---
 
-## 1. Flujo de Login y Emisión de Tokens (Bcrypt + JWT)
+## 1. Flujo de Autenticación Federada con Google OAuth 2.0 y gRPC (HU41)
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor Cliente as Navegador Web (/app)
+    participant GoogleGIS as Google Identity Services
+    participant Express as Express API Gateway
+    participant AuthCtrl as AuthController
+    participant GrpcClient as gRPC Client (auth.grpc.ts)
+    participant GrpcServer as gRPC AuthService (:50051)
+    participant GoogleSDK as Google OAuth2Client
+    participant UserMod as UserModel
+    participant DB as SQLite
+
+    Cliente->>GoogleGIS: Usuario inicia sesión con Google
+    GoogleGIS-->>Cliente: idToken (JWT firmado por Google)
+    Cliente->>Express: POST /api/auth/google { idToken }
+    Express->>AuthCtrl: googleLogin(req, res)
+    AuthCtrl->>GrpcClient: verifyGoogleToken(idToken)
+    GrpcClient->>GrpcServer: RPC VerifyGoogleToken (Protocol Buffers HTTP/2)
+    GrpcServer->>GoogleSDK: verifyIdToken({ idToken, audience })
+    GoogleSDK-->>GrpcServer: Payload verificado (email, name, sub)
+    GrpcServer->>UserMod: findOrCreateByGoogle(email, name, googleId)
+    UserMod->>DB: prisma.user.upsert / findUnique
+    DB-->>UserMod: Usuario sincronizado en base de datos
+    UserMod-->>GrpcServer: Objeto de usuario
+    GrpcServer-->>GrpcClient: Response { success: true, userId, email, username }
+    GrpcClient-->>AuthCtrl: Datos de usuario autenticado
+    AuthCtrl->>AuthCtrl: signJWT() + signRefreshToken()
+    AuthCtrl-->>Cliente: 200 OK { token, accessToken, refreshToken, user }
+```
+
+---
+
+## 2. Flujo de Login Tradicional (Bcrypt + JWT)
 
 ```mermaid
 sequenceDiagram
@@ -32,7 +67,7 @@ sequenceDiagram
     
     alt Contraseña Válida
         AuthCtrl->>AuthCtrl: signJWT() + signRefreshToken()
-        AuthCtrl-->>Cliente: 200 OK { token, accessToken, refreshToken }
+        AuthCtrl-->>Cliente: 200 OK { token, accessToken, refreshToken, user }
     else Contraseña Inválida
         AuthCtrl-->>Cliente: 401 Unauthorized
         Note over RateLimiter: Registra auditoría (FAILED_LOGIN_ATTEMPT)
@@ -41,7 +76,7 @@ sequenceDiagram
 
 ---
 
-## 2. Flujo de Carga de Ítems y Cálculo de Gastos (HU33)
+## 3. Flujo de Carga de Ítems, Unidades Variables y Reparto Condicionado (HU33, HU40)
 
 ```mermaid
 sequenceDiagram
@@ -53,7 +88,7 @@ sequenceDiagram
     participant ListMod as ListModel
     participant DB as SQLite
 
-    Usuario->>ListCtrl: POST /api/lists/:id/items { name, price, quantity }
+    Usuario->>ListCtrl: POST /api/lists/:id/items { name, price, quantity: 250, unit: "g" }
     ListCtrl->>ListSvc: addItem(listId, userId, itemData)
     ListSvc->>ListMod: findById(listId)
     ListMod-->>ListSvc: Lista encontrada (verifica titularidad)
@@ -63,17 +98,17 @@ sequenceDiagram
     else Es propietario y datos válidos
         ListSvc->>ItemMod: create(listId, itemData)
         ItemMod->>DB: prisma.listItem.create()
-        DB-->>ItemMod: Ítem persistido
+        DB-->>ItemMod: Ítem persistido con cantidad decimal y unidad
         ListSvc->>ListMod: findById(listId) con include: items
         ListMod-->>ListSvc: Lista con todos sus ítems
-        Note over ListSvc: totalAmount = sum(price * qty)<br/>amountPerPerson = totalAmount / participantsCount
+        Note over ListSvc: Subtotal ("g"): price * (250 / 1000)<br/>totalAmount = sum(subtotales)<br/>Si BORRADOR: amountPerPerson = "Pendiente"<br/>Si CONFIRMADA: amountPerPerson = totalAmount / participantsCount
         ListSvc-->>Usuario: 201 Created { list, totalAmount, amountPerPerson }
     end
 ```
 
 ---
 
-## 3. Flujo de Papelera de Reciclaje, Restauración y Purga (HU34 y HU35)
+## 4. Flujo de Papelera, Vaciado Inmediato y Restauración (HU34, HU35, HU40)
 
 ```mermaid
 sequenceDiagram
@@ -81,13 +116,13 @@ sequenceDiagram
     actor Usuario as Usuario Autenticado
     participant ListSvc as ListService
     participant ListMod as ListModel
-    participant Cron as Tarea Purga (30d)
+    participant Cron as Purga (30d o Manual)
     participant DB as SQLite
 
     rect rgb(250, 240, 230)
-    Note over Usuario,DB: 1. Soft Delete a Papelera
+    Note over Usuario,DB: 1. Soft Delete a Papelera (Acción Unificada)
     Usuario->>ListSvc: DELETE /api/lists/:id
-    ListSvc->>ListMod: moveToTrash(id) -> set deletedAt = now()
+    ListSvc->>ListMod: moveToTrash(id) -> set deletedAt = now(), status = "ELIMINADA"
     ListMod->>DB: prisma.list.update()
     ListSvc-->>Usuario: 200 OK (Enviada a papelera)
     end
@@ -95,24 +130,24 @@ sequenceDiagram
     rect rgb(235, 245, 255)
     Note over Usuario,DB: 2. Restauración de Papelera
     Usuario->>ListSvc: POST /api/lists/:id/restore
-    ListSvc->>ListMod: restore(id) -> set deletedAt = null
+    ListSvc->>ListMod: restore(id) -> set deletedAt = null, status = "BORRADOR"
     ListMod->>DB: prisma.list.update()
     ListSvc-->>Usuario: 200 OK (Lista activa nuevamente)
     end
 
     rect rgb(255, 235, 235)
-    Note over Cron,DB: 3. Purga Automática (+30 Días)
-    Cron->>ListSvc: purgeExpiredTrash(30)
-    ListSvc->>ListMod: purgeExpiredTrash(cutoff = now - 30d)
+    Note over Usuario,DB: 3. Vaciado Inmediato o Purga Expirada (+30 Días)
+    Usuario->>ListSvc: DELETE /api/lists/trash/purge?days=0
+    ListSvc->>ListMod: purgeExpiredTrash(cutoff = now)
     ListMod->>DB: prisma.list.deleteMany(deletedAt <= cutoff)
-    Note over DB: Borrado en cascada de ítems en SQLite
-    DB-->>Cron: Registros eliminados definitivamente
+    Note over DB: Destrucción física definitiva de listas e ítems en cascada
+    ListSvc-->>Usuario: 200 OK { purgedCount: N }
     end
 ```
 
 ---
 
-## 4. Flujo de Prevención IDOR en Listas
+## 5. Flujo de Prevención IDOR en Listas
 
 ```mermaid
 sequenceDiagram
